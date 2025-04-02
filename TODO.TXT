@@ -1,0 +1,12 @@
+Cose da fare:
+
+
+controllo sugli input del main (parametri)
+-i -o -v    fileDiInput
+e relativi errori
+
+
+
+
+
+
