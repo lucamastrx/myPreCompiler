@@ -1,7 +1,12 @@
 #include <stdio.h>
 
-int main() {
-
-
+int main() { // input ...
+	// include
+	// elimino i commenti
+	// controllo variabili
+	// file di output
+	// statistiche
+	
 	return 0;
 }
+
