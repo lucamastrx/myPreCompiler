@@ -12,6 +12,7 @@ Si puo' assumere che:
 2) il file contenente il codice C fornito come input sia costituito dal solo blocco di codice della funzione main e che non ci siano altre funzioni
 3) che tutte le variabili locali siano dichiarate all'inizio della funzione main in righe contigue e che le variabili globali siano dichiarate prima del main in righe contigue;
 4) i tipi di dato usati nella dichiarazione delle variabili sono corretti;
+5) potete assumere che nel file di input, le direttive #include si trovino tutte all'inizio del file .c (ed analogamente in caso di inclusione annidata all'inizio dei file .h)
 
 ## Specifiche
 ### 1) Input: il programma prevede tre parametri di input 
@@ -46,7 +47,7 @@ prima di terminare il programma invia sullo stdout il risultato del processament
 
 ## Il programma myPreCompiler deve altresi' poter restituire come risultato, sullo standard output, le seguenti statistiche di elaborazione:
 * numero di variabili controllate
-* numero di errori rilevati
+* numero di errori rilevati il "numero di errori rilevati" specificato come "statistiche di elaborazione:" ifa riferimento al numero di variabili il cui nome non rispetta le regole di composizione di un identificatore valido.
 * per ogni errore rilevato, nome del file in cui e' stato rilevato e numero di riga nel file. 
 * numero di righe di commento eliminate
 * numero di file inclusi
@@ -66,6 +67,7 @@ non produce sullo standard output le statistiche sopra menzionate
 
 ## 3) Errori
 L'applicazione sviluppata deve gestire i seguenti errori
+gli errori menzionati in questa sezione, e che dovete gestire, sono eventuali errori che  generati dal vostro programma in fase di esecuzione, ad esempio quando aprire un file di input o quando chiudete un file di output.
 * errore nei parametri di input, opzioni e relativi argomenti specificate da linea di comando
 * errore di apertura dei file di input o specificati come argomento dell'include
 * errore di chiusura file

@@ -1,0 +1,12 @@
+
+// input 			- luca
+// include			- luca matteo
+// commenti			- kristian
+// variabili		- chiara
+// file di output	- luca matteo 
+// statistiche		- kristian
+
+
+nicola ?
+alain ?
+
