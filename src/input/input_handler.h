@@ -1,0 +1,26 @@
+#ifndef INPUT_HANDLER_H
+#define INPUT_HANDLER_H
+
+typedef struct {
+    char *input_file;    // File di input (obbligatorio)
+    char *output_file;   // File di output (NULL per stdout)
+    int verbose;         // Flag per output verboso
+} ProgramOptions;
+
+/**
+ * Parsa gli argomenti da riga di comando
+ * @return 0 se successo, -1 se errore
+ */
+int parse_arguments(int argc, char *argv[], ProgramOptions *options);
+
+/**
+ * Mostra l'help del programma
+ */
+void show_help(const char *program_name);
+
+/**
+ * Libera la memoria allocata
+ */
+void cleanup_options(ProgramOptions *options);
+
+#endif
