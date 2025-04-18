@@ -60,6 +60,24 @@ void show_help(const char *program_name) {
 }
 
 void cleanup_options(ProgramOptions *options) {
-    if (options->input_file) free(options->input_file);
-    if (options->output_file) free(options->output_file);
+    // 1. Controllo se il puntatore alla struttura è valido
+    if (options == NULL) {
+        return;  // Niente da liberare
+    }
+
+    // 2. Libera input_file se allocato e azzera il puntatore
+    if (options->input_file != NULL) {
+        free(options->input_file);
+        options->input_file = NULL;  // Evita dangling pointer
+    }
+
+    // 3. Libera output_file se allocato e azzera il puntatore
+    if (options->output_file != NULL) {
+        free(options->output_file);
+        options->output_file = NULL;  // Evita dangling pointer
+    }
+
+    // 4. Resetta il campo verbose
+    options->verbose = 0;
 }
+

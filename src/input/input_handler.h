@@ -19,7 +19,10 @@ int parse_arguments(int argc, char *argv[], ProgramOptions *options);
 void show_help(const char *program_name);
 
 /**
- * Libera la memoria allocata
+ * Libera la memoria allocata nella struttura ProgramOptions
+ * e azzera i puntatori per evitare dangling pointer.
+ * 
+ * @param options Puntatore alla struttura da pulire (può essere NULL)
  */
 void cleanup_options(ProgramOptions *options);
 
