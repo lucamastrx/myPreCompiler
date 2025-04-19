@@ -2,8 +2,8 @@
 #include <stdlib.h>
 #include "input/input_handler.h"
 #include "utils/file_utils.h"
-#include "include/include_resolver.h"
-
+#include "include/include_resolver.h"					// TODO i file vanno copiati		// non includere <>
+														// TODO statistiche 		// TODO chiudere tutti i file
 
 int main(int argc, char *argv[]) {
     ProgramOptions options;
@@ -16,7 +16,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     
-    // Verifica che il file in input esista e sia leggibile, scrivibile, non vuoto
+    // Verifica che il file in input esista e sia leggibile, scrivibile, non vuoto						// TODO controllare anche i futurui file .h
     if (!validate_file(options.input_file, true, true, true)) {
     	fprintf(stderr, "Validazione file fallita\n");
     	cleanup_options(&options);

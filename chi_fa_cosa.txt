@@ -3,7 +3,7 @@
 // include			- luca
 // commenti			- alain
 // variabili		- chiara
-// file di output	- 
-// statistiche		- 
+// file di output	- chiara
+// statistiche		- ognuno fa le sue
 
 
