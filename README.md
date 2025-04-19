@@ -48,19 +48,19 @@ prima di terminare il programma invia sullo stdout il risultato del processament
 
 ## Il programma myPreCompiler deve altresi' poter restituire come risultato, sullo standard output, le seguenti statistiche di elaborazione:
 * numero di variabili controllate
-* numero di errori rilevati il "numero di errori rilevati" specificato come "statistiche di elaborazione:" ifa riferimento al numero di variabili il cui nome non rispetta le regole di composizione di un identificatore valido.
+* numero di errori rilevati. il "numero di errori rilevati" specificato come "statistiche di elaborazione:" fa riferimento al numero di variabili il cui nome non rispetta le regole di composizione di un identificatore valido.
 * per ogni errore rilevato, nome del file in cui e' stato rilevato e numero di riga nel file. 
 * numero di righe di commento eliminate
 * numero di file inclusi
-* per il file di input la dimensione in byte ed il numero di righe (pre processamento)
-* per ogni file incluso dimensione in byte e numero di righe (pre processamento)
-* numero di righe e dimensione dell'output
+* per il file di input la dimensione in byte ed il numero di righe (pre processamento) (il PRIMA)
+* per ogni file incluso dimensione in byte e numero di righe (pre processamento) (il PRIMA)
+* numero di righe e dimensione dell'output (il DOPO)
 
 L'output sopra riportato deve poter essere abilitato/disabilitato mediante l'opzione -v, --verbose. Ad esempio
-* myPreCompiler -v -c nome_file_input.c -o nome_file_output
+* myPreCompiler -v -i nome_file_input.c -o nome_file_output
 
 restituisce sullo standard output le statistiche sopra menzionate, mentre 
-* myPreCompiler -c nome_file_input.c -o nome_file_output
+* myPreCompiler -i nome_file_input.c -o nome_file_output
 
 non produce sullo standard output le statistiche sopra menzionate
 
@@ -83,6 +83,6 @@ gli errori menzionati in questa sezione, e che dovete gestire, sono eventuali er
   
 ## 5) Testing
 Deve essere provato il funzionamento del programma attraverso
-* un pool di file fornito dal docente (asap!!!!)
+* un pool di file fornito dal docente
 * un caso di test sviluppato dai componenti del gruppo
   

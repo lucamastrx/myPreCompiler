@@ -1,65 +1,52 @@
-/*
-int main() { // input ...
-	// include
-	// elimino i commenti
-	// controllo variabili
-	// file di output
-	// statistiche
-}
---------------------------------------------------------------------------------------------*/
 #include <stdio.h>
 #include <stdlib.h>
 #include "input/input_handler.h"
-
-/**
- * Funzione che processa il file (DA IMPLEMENTARE)
- */
-void process_file(FILE *input, FILE *output, int verbose) {
-    // ESEMPIO: semplice copia del file
-    char buffer[1024];
-    while (fgets(buffer, sizeof(buffer), input)) {
-        fputs(buffer, output);
-    }
-    
-    // Se verbose, stampa statistiche
-    if (verbose) {
-        fprintf(stderr, "Elaborazione completata\n");
-    }
-}
+#include "utils/file_utils.h"
+#include "include/include_resolver.h"					// TODO i file vanno copiati		// non includere <>
+														// TODO statistiche 		// TODO chiudere tutti i file
 
 int main(int argc, char *argv[]) {
     ProgramOptions options;
+    FILE *p_content = NULL; 			// è buona pratica assegnare il valore NULL ad un puntatore dichiarato			
     
     // Parsing degli argomenti
     if (parse_arguments(argc, argv, &options) != 0) {
         show_help(argv[0]);
-        return 1;
-    }
-
-    // Apertura file di input
-    FILE *input = fopen(options.input_file, "r");
-    if (!input) {
-        perror("Errore apertura file di input");
         cleanup_options(&options);
         return 1;
     }
-
-    // Apertura file di output (se specificato)
-    FILE *output = options.output_file ? fopen(options.output_file, "w") : stdout;
-    if (!output) {
-        perror("Errore apertura file di output");
-        fclose(input);
-        cleanup_options(&options);
-        return 1;
-    }
-
-    // Elaborazione principale
-    process_file(input, output, options.verbose);
-
-    // Pulizia e chiusura
-    fclose(input);
-    if (output != stdout) fclose(output);
-    cleanup_options(&options);
     
+    // Verifica che il file in input esista e sia leggibile, scrivibile, non vuoto				// TODO controllare anche i futurui file .h
+    if (!validate_file(options.input_file, true, true, true)) {
+    	fprintf(stderr, "Validazione file fallita\n");
+    	cleanup_options(&options);
+        return 1;
+    }
+	
+	// Apre il file in input		
+	p_content = fopen(options.input_file, "r+");
+	
+	// Controllo se l'apertura è riuscita
+    if (p_content == NULL) {
+        perror("Errore nell'apertura del file");
+        cleanup_options(&options);
+        return 1;
+    }    
+    
+    // Passa gli argomenti parsati alla funzione che trova tutti i file da includere
+	if (find_all_files_to_include() != 0) {			// TODO
+		cleanup_options(&options);
+        return 1;  
+	}
+    
+    // chiudere il file in input
+    fclose(p_content);
+    
+    // Libera memoria allocata per le opzioni
+	cleanup_options(&options);
     return 0;
 }
+
+
+
+
