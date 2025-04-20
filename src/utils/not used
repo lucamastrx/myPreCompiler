@@ -1,0 +1,78 @@
+/**
+ * @brief Crea una nuova stringa aggiungendo il suffisso "_copy" al nome dato.
+ *
+ * Questa funzione riceve una stringa (tipicamente un nome di file) e
+ * restituisce una nuova stringa contenente lo stesso contenuto con il suffisso
+ * "_copy" aggiunto alla fine. La memoria per la nuova stringa viene allocata 
+ * dinamicamente, quindi è responsabilità del chiamante liberarla con free().
+ *
+ * Esempio:
+ *   const char* nome = "documento.txt";
+ *   char* nomeCopia = aggiungi_copy(nome);
+ *   // nomeCopia ora contiene "documento.txt_copy"
+ *   free(nomeCopia);
+ *
+ * @param nome La stringa originale a cui aggiungere il suffisso "_copy".
+ *             Deve essere una stringa valida e terminata con '\0'.
+ *
+ * @return Un puntatore a una nuova stringa allocata dinamicamente con "_copy" aggiunto.
+ *         Restituisce NULL in caso di errore di allocazione.
+ */
+char* aggiungi_copy(const char* nome);
+
+
+
+
+
+
+char* aggiungi_copy(const char* nome) {
+    const char* suffisso = "_copy";
+    size_t len = strlen(nome) + strlen(suffisso) + 1; // +1 per '\0'
+
+    char* nuovaStringa = malloc(len);
+    if (!nuovaStringa) {
+        return NULL; // errore allocazione
+    }
+
+    strcpy(nuovaStringa, nome);        // copia "file.txt"
+    strcat(nuovaStringa, suffisso);    // aggiunge "_copy"
+
+    return nuovaStringa;
+}
+
+
+
+
+/**
+ * @brief Verifica se il file esiste e se è accessibile secondo i parametri.
+ *
+ * Effettua controlli su:
+ *  - presenza del file
+ *  - permessi di lettura/scrittura
+ *  - opzionalmente se il file è non vuoto
+ *
+ * @param filename Nome del file da controllare.
+ * @param require_read Se true, il file deve essere leggibile.
+ * @param require_write Se true, il file deve essere scrivibile.
+ * @param require_nonempty Se true, il file non deve essere vuoto.
+ * @return true se tutti i controlli passano, false altrimenti.
+ */
+bool validate_file(const char *filename, bool require_read, bool require_write, bool require_nonempty);
+
+
+
+
+
+
+
+
+
+
+nel main
+
+// Verifica che il file in input esista e sia leggibile, scrivibile, non vuoto			
+    if (!validate_file(options.input_file, true, true, true)) {
+    	fprintf(stderr, "Validazione file fallita\n");
+    	cleanup_options(&options);
+        return 1;
+    }

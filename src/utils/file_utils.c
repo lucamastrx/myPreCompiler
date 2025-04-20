@@ -1,6 +1,191 @@
 #include "file_utils.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>   // strerror
+#include <errno.h>	
+#include <stdbool.h>
+#include <unistd.h>   // ftruncate, fileno  
+
+
+// Restituisce una nuova stringa con "_copy", da un buffer interno statico
+const char* aggiungi_copy(const char* nome) {
+    static char buffer[MAX_COPIE][MAX_LUNGHEZZA];
+    static int indice = 0;
+
+    const char* suffisso = "_copy";
+
+    // Calcola posizione del buffer da usare (ciclicamente)
+    int posizione = indice % MAX_COPIE;
+    indice++;
+
+    // Controlla che ci stia tutto
+    if (strlen(nome) + strlen(suffisso) + 1 > MAX_LUNGHEZZA) {
+        return NULL;
+    }
+
+    strcpy(buffer[posizione], nome);
+    strcat(buffer[posizione], suffisso);
+
+    return buffer[posizione];
+}
+
+FILE* copy_file_from_fp_and_close_original(FILE *originale, const char *nomeCopia, const char *modalitaCopia) {
+    // Usa la funzione esistente per copiare il file
+    FILE *fileCopia = copia_file_from_fp(originale, nomeCopia, "wb");
+    if (!fileCopia) {
+    	fclose(originale);
+        return NULL;  // Se la copia fallisce, ritorna NULL
+    }
+
+    // Dopo la copia, chiudi il file originale
+    fclose(originale);
+
+    // Restituisci il file della copia aperto con la modalità desiderata
+    return fileCopia;
+}
+
+FILE* copy_file_from_fp(FILE *originale, const char *nomeCopia, const char *modalitaCopia) {
+    if (!originale || !nomeCopia || !modalitaCopia) {
+        fprintf(stderr, "Parametri non validi.\n");
+        return NULL;
+    }
+    
+    // Verifica che il file sia leggibile (tipo aperto in "rb")
+    char testByte;
+    if (fread(&testByte, 1, 1, originale) != 1 && ferror(originale)) {
+        fprintf(stderr, "Errore: il file originale non è leggibile. Forse non è aperto in 'rb'?\n");
+        //clearerr(originale); // reset errori per sicurezza
+        return NULL;
+    }
+
+    // Vai all'inizio del file da copiare
+    fseek(originale, 0, SEEK_SET);
+
+    // Apri il file di destinazione in scrittura binaria
+    FILE *destFile = fopen(nomeCopia, "wb");
+    if (!destFile) {
+        perror("Errore creazione file copia");
+        return NULL;
+    }
+
+    // Copia contenuto
+    char buffer[BUFFER_SIZE];
+    size_t bytesRead;
+    while ((bytesRead = fread(buffer, 1, BUFFER_SIZE, originale)) > 0) {
+        fwrite(buffer, 1, bytesRead, destFile);
+    }
+
+    fclose(destFile);
+
+    // Riapri la copia con la modalità specificata
+    FILE *fileCopia = fopen(nomeCopia, modalitaCopia);
+    if (!fileCopia) {
+        perror("Errore apertura file copia");
+        return NULL;
+    }
+
+    return fileCopia;
+}
+
+FILE *validate_opened_file(FILE *file, bool test_read, bool test_write, bool test_flush, bool check_nonempty) {
+    if (file == NULL) {
+        fprintf(stderr, "Errore: file NULL fornito a validate_opened_file\n");
+        return NULL;
+    }
+
+    // Controllo se il file è vuoto (solo se richiesto)
+    if (check_nonempty) {
+        long pos = ftell(file);
+        if (pos == -1L) {
+            perror("Errore nel salvataggio della posizione file");
+            fclose(file);
+            return NULL;
+        }
+
+        // Leggi il primo byte per verificare se il file è vuoto
+        int c = fgetc(file);
+        if (c == EOF) {
+            if (ferror(file)) {
+                perror("Errore durante la lettura del file (file corrotto)");
+            } else {
+                fprintf(stderr, "Errore: il file è vuoto\n");
+            }
+            fclose(file);
+            return NULL;
+        }
+
+        // Ripristina la posizione del file
+        if (fseek(file, pos, SEEK_SET) != 0) {
+            perror("Errore nel ripristino della posizione del file");
+            fclose(file);
+            return NULL;
+        }
+    }
+
+    // Test di lettura: legge un byte e lo rimette (se possibile)
+    if (test_read) {
+        int c = fgetc(file);
+        if (c == EOF) {
+            if (ferror(file)) {
+                perror("Errore durante la lettura del file");
+            } else {
+                fprintf(stderr, "Attenzione: file vuoto o EOF\n");
+            }
+            fclose(file);
+            return NULL;
+        } else {
+            ungetc(c, file);  // Rimette il byte nel buffer
+        }
+    }
+
+    // Test di scrittura: scrive un byte, poi annulla la modifica
+    if (test_write) {
+        long pos = ftell(file);
+        if (pos == -1L) {
+            perror("Errore nel salvataggio della posizione file");
+            fclose(file);
+            return NULL;
+        }
+
+        if (fputc(0, file) == EOF) {
+            perror("Errore durante la scrittura di test");
+            fclose(file);
+            return NULL;
+        }
+
+        if (fflush(file) == EOF) {
+            perror("Errore durante il flush dopo la scrittura");
+            fclose(file);
+            return NULL;
+        }
+
+        if (ftruncate(fileno(file), pos) != 0) {
+            perror("Errore durante il ripristino del file dopo scrittura di test");
+            fclose(file);
+            return NULL;
+        }
+
+        if (fseek(file, pos, SEEK_SET) != 0) {
+            perror("Errore nel riposizionamento dopo la scrittura di test");
+            fclose(file);
+            return NULL;
+        }
+    }
+
+    // Flush finale se richiesto
+    if (test_flush) {
+        if (fflush(file) == EOF) {
+            perror("Errore durante il flush del file");
+            fclose(file);
+            return NULL;
+        }
+    }
+
+    return file; // tutto ok
+}
+
+
+// ------------------------------------------------------------------------------------------------------------- //
 
 static bool file_exists(const char *filename) {
     if (filename == NULL || filename[0] == '\0') {

@@ -2,8 +2,8 @@
 #define INPUT_HANDLER_H
 
 typedef struct {
-    char *input_file;    // File di input (obbligatorio)
-    char *output_file;   // File di output (NULL per stdout)
+    char *input_file;    // Nome file di input (obbligatorio)
+    char *output_file;   // Nome file di output (NULL per stdout)
     int verbose;         // Flag per output verboso
 } ProgramOptions;
 
