@@ -43,6 +43,24 @@ char* aggiungi_copy(const char* nome) {
 
 
 
+
+// Crea il nome del file di output
+    char *dot = strrchr(input_filename, '.');
+    if (dot) {
+        size_t base_len = dot - input_filename;
+        strncpy(output_filename, input_filename, base_len);
+        output_filename[base_len] = '\0';
+        strcat(output_filename, "_comments_removed");
+        strcat(output_filename, dot);
+    } else {
+        strcpy(output_filename, input_filename);
+        strcat(output_filename, "_comments_removed");
+    }
+
+
+
+
+
 /**
  * @brief Verifica se il file esiste e se è accessibile secondo i parametri.
  *
