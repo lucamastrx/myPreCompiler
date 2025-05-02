@@ -7,31 +7,65 @@
 #include <unistd.h>   // ftruncate, fileno  
 
 
-// Restituisce una nuova stringa con "_copy", da un buffer interno statico
-const char* aggiungi_copy(const char* nome) {
-    static char buffer[MAX_COPIE][MAX_LUNGHEZZA];
-    static int indice = 0;
 
-    const char* suffisso = "_copy";
-
-    // Calcola posizione del buffer da usare (ciclicamente)
-    int posizione = indice % MAX_COPIE;
-    indice++;
-
-    // Controlla che ci stia tutto
-    if (strlen(nome) + strlen(suffisso) + 1 > MAX_LUNGHEZZA) {
-        return NULL;
+size_t get_file_dim(FILE* file) {
+    if (!file) {
+        return (size_t)-1;
     }
 
-    strcpy(buffer[posizione], nome);
-    strcat(buffer[posizione], suffisso);
+    long posizione_corrente = ftell(file);  // Salva la posizione attuale
+    if (posizione_corrente == -1L) {
+        return (size_t)-1;
+    }
 
-    return buffer[posizione];
+    if (fseek(file, 0, SEEK_END) != 0) {
+        return (size_t)-1;
+    }
+
+    long fine = ftell(file);
+    if (fine == -1L) {
+        return (size_t)-1;
+    }
+
+    // Ripristina posizione originale
+    fseek(file, posizione_corrente, SEEK_SET);
+
+    return (size_t)fine;
+}
+
+size_t get_line_count(FILE* file) {
+    if (!file) {
+        return (size_t)-1;
+    }
+
+    long posizione_iniziale = ftell(file);
+    if (posizione_iniziale == -1L) {
+        return (size_t)-1;
+    }
+
+    rewind(file); // Parti dall'inizio
+
+    size_t righe = 0;
+    int ch;
+    while ((ch = fgetc(file)) != EOF) {
+        if (ch == '\n') {
+            righe++;
+        }
+    }
+
+    // Se il file non è vuoto e non termina con \n, conta anche l’ultima riga
+    if (ftell(file) > 0 && ch != '\n') {
+        righe++;
+    }
+
+    fseek(file, posizione_iniziale, SEEK_SET); // Ripristina la posizione iniziale
+
+    return righe;
 }
 
 FILE* copy_file_from_fp_and_close_original(FILE *originale, const char *nomeCopia, const char *modalitaCopia) {
     // Usa la funzione esistente per copiare il file
-    FILE *fileCopia = copia_file_from_fp(originale, nomeCopia, "wb");
+    FILE *fileCopia = copy_file_from_fp(originale, nomeCopia, modalitaCopia);
     if (!fileCopia) {
     	fclose(originale);
         return NULL;  // Se la copia fallisce, ritorna NULL
@@ -128,7 +162,7 @@ FILE *validate_opened_file(FILE *file, bool test_read, bool test_write, bool tes
         if (c == EOF) {
             if (ferror(file)) {
                 perror("Errore durante la lettura del file");
-            } else {
+            } else if (feof(file)) {
                 fprintf(stderr, "Attenzione: file vuoto o EOF\n");
             }
             fclose(file);
@@ -184,9 +218,60 @@ FILE *validate_opened_file(FILE *file, bool test_read, bool test_write, bool tes
     return file; // tutto ok
 }
 
+// Restituisce una nuova stringa con "_copy", da un buffer interno statico
+const char* aggiungi_copy(const char* nome) {
+    static char buffer[MAX_COPIE][MAX_LUNGHEZZA];
+    static int indice = 0;
+
+    const char* suffisso = "_copy";
+
+    // Calcola posizione del buffer da usare (ciclicamente)
+    int posizione = indice % MAX_COPIE;
+    indice++;
+
+    // Controlla che ci stia tutto
+    if (strlen(nome) + strlen(suffisso) + 1 > MAX_LUNGHEZZA) {
+        return NULL;
+    }
+
+    strcpy(buffer[posizione], nome);
+    strcat(buffer[posizione], suffisso);
+
+    return buffer[posizione];
+}
+
+// Restituisce una nuova stringa senza "_copy", da un buffer interno statico
+const char* rimuovi_copy(const char* nome_con_copy) {
+    static char buffer[MAX_COPIE][MAX_LUNGHEZZA];
+    static int indice = 0;
+
+    const char* suffisso = "_copy";
+    size_t len = strlen(nome_con_copy);
+    size_t suff_len = strlen(suffisso);
+
+    int posizione = indice % MAX_COPIE;
+    indice++;
+
+    if (len >= suff_len && strcmp(nome_con_copy + len - suff_len, suffisso) == 0) {
+        // Rimuove "_copy"
+        if (len - suff_len >= MAX_LUNGHEZZA) {
+            return NULL;
+        }
+        strncpy(buffer[posizione], nome_con_copy, len - suff_len);
+        buffer[posizione][len - suff_len] = '\0';
+    } else {
+        // Copia intera stringa
+        if (len + 1 > MAX_LUNGHEZZA) {
+            return NULL;
+        }
+        strcpy(buffer[posizione], nome_con_copy);
+    }
+
+    return buffer[posizione];
+}
 
 // ------------------------------------------------------------------------------------------------------------- //
-
+/*
 static bool file_exists(const char *filename) {
     if (filename == NULL || filename[0] == '\0') {
         fprintf(stderr, "Errore: nome file non valido\n");
@@ -262,4 +347,4 @@ bool validate_file(const char *filename, bool require_read, bool require_write, 
 
     return true;
 }
-
+*/
