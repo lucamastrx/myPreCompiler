@@ -2,15 +2,23 @@
 #define COMMENTS_REMOVER_H
 
 #include <stdio.h>
-#include "..\statistics\stat.h"
+#include "../statistics/statistics.h"
+
 
 /**
- * Rimuove i commenti da un file C aperto in modalità lettura-scrittura.
- * 
- * @param input Puntatore al file da elaborare.
- * @param stat Puntatore alla struttura in cui salvare le statistiche dell'elaborazione.
- * @return 0 se l'operazione ha successo, -1 se il puntatore al file è NULL.
+ * @brief Rimuove i commenti da un file sorgente C e ne salva il contenuto "pulito" in un buffer.
+ *
+ * Questa funzione legge un file C e rimuove tutti i commenti sia in stile C (`/* ... * /`) 
+ * che in stile C++ (`// ...`). I commenti vengono sostituiti da spazi, mantenendo intatta 
+ * la struttura del file. Le stringhe e i caratteri letterali vengono gestiti correttamente.
+ *
+ * @param input Puntatore al file di input aperto in modalità lettura.
+ * @param buffer Puntatore al buffer dove verrà scritto il contenuto senza commenti.
+ * @param stat Puntatore alla struttura `Statistics` per aggiornare il numero di righe eliminate.
+ *
+ * @return 0 in caso di successo, -1 in caso di errore (input o buffer null).
  */
-int remove_comments(FILE *input, Statistiche *stat);
+int remove_comments(FILE *input, char *buffer, Statistics *stat);
 
-#endif
+#endif // COMMENTS_REMOVER_H
+

@@ -2,15 +2,14 @@
 #include <stdlib.h>
 #include "input/input_handler.h"
 #include "utils/file_utils.h"
-#include "statistics/stat.h"
+#include "statistics/statistics.h"						// TODO CHIARA fare cleanup_stat  (vedi come è fatta cleanup_options per ispirarti)
 														// TODO i file vanno copiati, poi vanno chiusi tutti		
 														// TODO chiudere tutti i file
-
+options.output_file
 int main(int argc, char *argv[]) {
-    ProgramOptions options;			// Struct per mantenere gli argomenti in input
-    Statistiche stat;				// Struct per mantenere le statistiche
-    stat.numero_righe_eliminate = 0;
-    FILE *p_content = NULL; 		// è buona pratica assegnare il valore NULL ad un puntatore dichiarato			
+    ProgramOptions options;								// Struct per mantenere gli argomenti in input
+    Statistics statistics_data = {0, 0, NULL, 0};		// Struct per mantenere le statistiche
+    FILE *p_content = NULL; 							// è buona pratica assegnare il valore NULL ad un puntatore dichiarato			
     
     // Parsing degli argomenti
     if (parse_arguments(argc, argv, &options) != 0) {
@@ -18,6 +17,38 @@ int main(int argc, char *argv[]) {
         cleanup_options(&options);
         return 1;
     }
+    
+    /*
+    options.input_file
+    options.output_file == NULL
+    options.verbose == 1 == 0
+    */
+    
+    char *filename_input = options.input_file;
+    char *filename_output = options.output_file;
+    FILE *fd_output;
+    
+    if (filename_output == NULL) {
+    	fd_output = stdout;
+    } else {
+    	fd_output = fopen(filename_output, "w+");
+    	if (validate_opened_file(fd_output, false, true, false, false) == NULL) {
+    		perror("Validazione file fallita");
+        	cleanup_options(&options);
+        	return 1;
+    	}
+    }
+    
+    // a partire de filename_input legge i file e li processa simulando anche un include    
+    parse_file(filename_input, fd, &statistics_data);
+    
+    statistics_print(&statistics_data);
+
+	
+	
+	
+	// ----------------------------------------------------------------------------------------------------------------------------//
+	
 	
 	// Apre il file in input in modalità lettura binaria (ci serve per fare la copy)		
 	p_content = fopen(options.input_file, "rb");
@@ -57,7 +88,7 @@ int main(int argc, char *argv[]) {
 	
 	
 	
-	// TODO remove_comments(fileInInput, &stat);
+	// TODO remove_comments(fileInInput, &statistics_data);
 	
     
     // Libera memoria allocata
