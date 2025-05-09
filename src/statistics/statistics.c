@@ -9,7 +9,7 @@ void statistics_add(Statistics *statistics_data, int line, const char *filename)
     Errors *p = statistics_data->errors_list; // puntatore alla lista degli errori
     
     // alloca la memoria per il nuovo errore
-    Errors *new = malloc(sizeof(errors));
+    Errors *new = malloc(sizeof(Errors));
     new->name = malloc(strlen(filename)+1);
 
     // copia nel nuovo errore i riferimenti di filename e riga
@@ -44,4 +44,33 @@ void statistics_print(Statistics *statistics_data) {
         // passa all'errore successivo    
         head = head->e;
     }
+}
+
+void cleanup_stat(Statistics *statistics_data) {
+    // Controllo se il puntatore alla struttura è valido
+    if (statistics_data == NULL) {
+        return;
+    }
+
+    Errors *current = statistics_data->errors_list;
+
+    // scorro tutta la lista
+    while (current != NULL) {
+        Errors *next = current->e;
+
+        // libera la stringa name se allocata
+        free(current->name); // ok anche se è NULL
+
+        // libera il nodo corrente
+        free(current);
+
+        // passa al prossimo nodo
+        current = next;
+    }
+
+    // azzera il puntatore alla lista e i campi numerici
+    statistics_data->errors_list = NULL;
+    statistics_data->totals = 0;
+    statistics_data->total_errors = 0;
+    statistics_data->num_deleted_lines = 0;
 }

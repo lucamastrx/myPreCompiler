@@ -9,8 +9,9 @@
 #define TYPEDEF_STRUCT_RE "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*(.*[^\\ ])\\s*;"
 #define STRUCT_RE "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*;"
 
-/// @brief struttura contenente tutte le regular expression utilizzate 
-///         per riconoscere le dichiarazioni di variabili
+/*  @brief struttura contenente tutte le regular expression utilizzate 
+ *          per riconoscere le dichiarazioni di variabili
+ */
 typedef struct _known_types {
     char *first;                // prima parte della re per riconoscere i tipi
     char *types;                // tipi dinamicamente raccolti dai file
@@ -22,24 +23,27 @@ typedef struct _known_types {
     regex_t struct_re;          // re per riconoscere struct
 } known_types;
 
-/// @brief Prende in input una riga di codice e cerca al suo interno una variabile
-/// @param kt contiene la struttura `known_types`
-/// @param line è la riga che stiamo esaminando
-/// @param line_lenght è la lunghezza della riga
-/// @param statistics_data è la struttura che conterrà le statistiche su quanto esaminato
-/// @param filename è il nome del file in esame
-/// @param line_num è il numero di riga in esame
+/*  @brief Prende in input una riga di codice e cerca al suo interno una variabile
+ *  @param kt contiene la struttura `known_types`
+ *  @param line è la riga che stiamo esaminando
+ *  @param line_lenght è la lunghezza della riga
+ *  @param statistics_data è la struttura che conterrà le statistiche su quanto esaminato
+ *  @param filename è il nome del file in esame
+ *  @param line_num è il numero di riga in esame
+ */
 void find_var(known_types *kt, char *line, int line_lenght, statistics *statistics_data, char *filename, int line_num);
 
 
-/// @brief Compila tutte le regular expression utilizzate in `find_var`
-/// @param kt è la struttura `known_types`
+/*  @brief Compila tutte le regular expression utilizzate in `find_var`
+ *  @param kt è la struttura `known_types`
+ */
 void compile_types(known_types *kt);
 
 
-/// @brief Aggiunge a `kt` gli eventuali typedef torvati e ricompila `kt`
-/// @param kt è la struttura `known_types` 
-/// @param buffer è la parte di testo da esaminare
+/*  @brief Aggiunge a `kt` gli eventuali typedef torvati e ricompila `kt`
+ *  @param kt è la struttura `known_types` 
+ *  @param buffer è la parte di testo da esaminare
+ */
 void eventually_add_type(known_types *kt, char *buffer);
 
 #endif

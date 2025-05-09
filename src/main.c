@@ -5,7 +5,7 @@
 #include "statistics/statistics.h"						// TODO CHIARA fare cleanup_stat  (vedi come è fatta cleanup_options per ispirarti)
 														// TODO i file vanno copiati, poi vanno chiusi tutti		
 														// TODO chiudere tutti i file
-options.output_file
+options.output_file;
 int main(int argc, char *argv[]) {
     ProgramOptions options;								// Struct per mantenere gli argomenti in input
     Statistics statistics_data = {0, 0, NULL, 0};		// Struct per mantenere le statistiche
@@ -40,7 +40,7 @@ int main(int argc, char *argv[]) {
     }
     
     // a partire de filename_input legge i file e li processa simulando anche un include    
-    parse_file(filename_input, fd, &statistics_data);
+    parse_file(filename_input, fd_output, &statistics_data);
     
     statistics_print(&statistics_data);
 
