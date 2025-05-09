@@ -5,7 +5,7 @@
 #include "statistics/statistics.h"						// TODO CHIARA fare cleanup_stat  (vedi come è fatta cleanup_options per ispirarti)
 														// TODO i file vanno copiati, poi vanno chiusi tutti		
 														// TODO chiudere tutti i file
-options.output_file;
+
 int main(int argc, char *argv[]) {
     ProgramOptions options;								// Struct per mantenere gli argomenti in input
     Statistics statistics_data = {0, 0, NULL, 0};		// Struct per mantenere le statistiche
@@ -34,6 +34,7 @@ int main(int argc, char *argv[]) {
     	fd_output = fopen(filename_output, "w+");
     	if (validate_opened_file(fd_output, false, true, false, false) == NULL) {
     		perror("Validazione file fallita");
+    		cleanup_stat(&statistics_data);
         	cleanup_options(&options);
         	return 1;
     	}
@@ -92,6 +93,7 @@ int main(int argc, char *argv[]) {
 	
     
     // Libera memoria allocata
+    cleanup_stat(&statistics_data);
 	cleanup_options(&options);
     return 0;
 }
