@@ -2,14 +2,19 @@
 #include <stdlib.h>
 #include "input/input_handler.h"
 #include "utils/file_utils.h"
-#include "statistics/statistics.h"						// TODO CHIARA fare cleanup_stat  (vedi come è fatta cleanup_options per ispirarti)
-														// TODO i file vanno copiati, poi vanno chiusi tutti		
-														// TODO chiudere tutti i file
+#include "statistics/statistics.h"						
+#include "include/parse_file.h"							
+#include "variables/check_var.h"						
+
+// TODO CHIARA fare cleanup_stat  (vedi come è fatta cleanup_options per ispirarti)
+// TODO i file vanno copiati, poi vanno chiusi tutti		
+// TODO chiudere tutti i file
+
 
 int main(int argc, char *argv[]) {
     ProgramOptions options;								// Struct per mantenere gli argomenti in input
     Statistics statistics_data = {0, 0, NULL, 0};		// Struct per mantenere le statistiche
-    FILE *p_content = NULL; 							// è buona pratica assegnare il valore NULL ad un puntatore dichiarato			
+    //FILE *p_content = NULL; 							// è buona pratica assegnare il valore NULL ad un puntatore dichiarato			
     
     // Parsing degli argomenti
     if (parse_arguments(argc, argv, &options) != 0) {
@@ -50,7 +55,7 @@ int main(int argc, char *argv[]) {
 	
 	// ----------------------------------------------------------------------------------------------------------------------------//
 	
-	
+	/*
 	// Apre il file in input in modalità lettura binaria (ci serve per fare la copy)		
 	p_content = fopen(options.input_file, "rb");
     if (p_content == NULL) {
@@ -90,7 +95,7 @@ int main(int argc, char *argv[]) {
 	
 	
 	// TODO remove_comments(fileInInput, &statistics_data);
-	
+	*/
     
     // Libera memoria allocata
     cleanup_stat(&statistics_data);

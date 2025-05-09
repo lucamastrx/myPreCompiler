@@ -1,0 +1,21 @@
+#include <regex.h>
+#include <libgen.h>		// dirname(fileName) -> la directory del file 
+#include <limits.h>		// PER PATH_MAX
+
+#ifndef PARSE_FILE_H
+#define PARSE_FILE_H
+
+#include "../variables/check_var.h"
+#include "../statistics/statistics.h"
+
+#define INCLUDE_RE "^#include\s\"([^\"]+)\""
+//"^#include\s"([^"]+)""
+
+/*  @brief Effettua il pasrsing del file `filename` controllando le variabili 
+ *  @param filename è il nome del file da controllare
+ *  @param fdout è il file descriptor del file di output
+ *  @param statistics_data è la struttura dati che conterrà le statistiche sui file esaminati
+ */
+void parse_file(char *filename, FILE *fdout, Statistics *statistics_data);
+
+#endif
