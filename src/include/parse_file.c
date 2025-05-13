@@ -31,8 +31,8 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     regcomp(&include, INCLUDE_RE, REG_EXTENDED);
     
     char *line = malloc(lf_pos + 1);
-    if (!line) return;
-    strncpy(line, line, lf_pos);
+    if (!line) return -1;
+    strncpy(line, buffer, lf_pos);
     line[lf_pos] = '\0';  // Termina la stringa
     
     if (regexec(&include, line, 2, matches, 0) == 0) {
@@ -49,7 +49,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 
 		// costruisci percorso completo
 		char nuovofile[PATH_MAX];
-		snprintf(nuovofile, sizeof(nuovofile), "%s/%s", dir, gruppo1);
+		snprintf(nuovofile, sizeof(nuovofile)+1, "%s/%s", dir, gruppo1);
 
 		// ricorsione sul file incluso
 		parse_file(nuovofile, fd, statistics_data);

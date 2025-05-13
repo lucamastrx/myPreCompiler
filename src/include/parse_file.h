@@ -8,7 +8,7 @@
 #include "../variables/check_var.h"
 #include "../statistics/statistics.h"
 
-#define INCLUDE_RE "^#include\s\"([^\"]+)\""
+#define INCLUDE_RE "^#include[ ]+\"([^\"]+)\""
 //"^#include\s"([^"]+)""
 
 /*  @brief Effettua il pasrsing del file `filename` controllando le variabili 
