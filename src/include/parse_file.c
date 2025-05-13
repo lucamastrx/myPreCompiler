@@ -5,6 +5,8 @@
 #include <string.h>
 #include "parse_file.h"
 
+// TODO controllo errore riga 36
+
 // Trova la posizione del carattere '\n' (line feed)
 // restituisce -1 se non trova \n, altrimenti ne restituisce la posizione
 //  
@@ -62,23 +64,18 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     compile_types(&kt);
     eventually_add_type(&kt, buffer);
 
-    // TODO: funz include: in questa riga c'è include? 
-    // se si stampa riga vuota e fai parse del file incluso
-    // altrimenti stampa la riga e fa il resto
-    // e funzione pulizia commenti
-
     fprintf(fd, "%d: '%.*s'\n", line_num, lf_pos, buffer);
     
     // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica
     find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num);
-    
+    line_num++; // metterlo nel return non ha effetto
     /*
     // simula include
     if ((line_num == 9) && (strcmp(filename, "../test/test1/test1.c")==0)) {
         parse_file("../test/test1/test1.h", fd, statistics_data);
     }*/
     
-    return line_num++;
+    return line_num;
 }
 
 // FUNZIONE PRINCIPALE: legge e processa un file riga per riga
