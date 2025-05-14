@@ -13,7 +13,7 @@
 
 int main(int argc, char *argv[]) {
     ProgramOptions options;								// Struct per mantenere gli argomenti in input
-    Statistics statistics_data = {0, 0, NULL, 0};		// Struct per mantenere le statistiche
+    Statistics statistics_data = {0, 0, 0, NULL, 0};		// Struct per mantenere le statistiche
     //FILE *p_content = NULL; 							// è buona pratica assegnare il valore NULL ad un puntatore dichiarato			
     
     // Parsing degli argomenti
@@ -48,8 +48,9 @@ int main(int argc, char *argv[]) {
     // a partire de filename_input legge i file e li processa simulando anche un include    
     parse_file(filename_input, fd_output, &statistics_data);
     
-    statistics_print(&statistics_data);
-
+    if (options.verbose == 1) {
+        statistics_print(&statistics_data);
+    }
 	
 	
 	

@@ -13,6 +13,9 @@
 #define V_ERROR_KEYWORD_USED -3
 #define V_ERROR_START_WITH_DIGIT -4
 
+#define V_IS_TYPEDEF 1
+#define V_IS_STRUCT 2
+
 // tutte le possibili keywords da 
 // https://learn.microsoft.com/it-it/cpp/c-language/c-keywords?view=msvc-170
 #define C_KEYWORDS "^(auto|break|case|char|const|continue"\
@@ -92,7 +95,7 @@ void find_var(known_types *kt, char *line, int line_lenght, Statistics *statisti
     int end_with_a_semicolon;
     size_t max_num_regex_groups = 10;
     regmatch_t re_groups[max_num_regex_groups];
-
+    
     // Alloca un buffer temporaneo null-terminato
     // e ci copia dentro la linea da esaminare
     char *line_copy = malloc(line_lenght + 1);
@@ -107,7 +110,7 @@ void find_var(known_types *kt, char *line, int line_lenght, Statistics *statisti
 
     // return 0 se c'è match, REG_NOMATCH per failure 
     end_with_a_semicolon = regexec(&kt->semicolon, line_copy, max_num_regex_groups, re_groups, 0);
-
+    
     strcpy(rsource, line_copy);
 
     // end_with_a_semicolon è 0 se line_copy cotiene un carattere ;    
@@ -189,12 +192,69 @@ void update_types(known_types *kt, char *new_types) {
     free(complete);
 }
 
+void add_type(int g, regmatch_t *re_groups, char *buffer, known_types *kt, Statistics *statistics_data, int line_num, char *filename) {
+    char *new_types;
+    char var_name[re_groups[g].rm_eo - re_groups[g].rm_so + 1];
+    
+    strncpy(var_name, buffer + re_groups[g].rm_so, re_groups[g].rm_eo - re_groups[g].rm_so);
+    var_name[re_groups[g].rm_eo - re_groups[g].rm_so] = 0;
+    new_types = malloc(strlen(kt->types) + 1 + strlen(var_name) + 1);
+    new_types[0] = 0;
+    strcat(new_types, kt->types);
+    strcat(new_types, "|");
+    strcat(new_types, var_name);
+    update_types(kt, new_types);
+    if (var_valid(new_types, statistics_data) != V_OK) {
+        // se non è valida aggiunge l'errore
+        statistics_add(statistics_data, line_num, filename);
+    }
+    // free(new_types);
+    return;
+}
+
 // Aggiunge a kt gli eventuali typedef torvati e ricompila kt
-void eventually_add_type(known_types *kt, char *buffer) {
+void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_data, int line_num, char *filename) {
     size_t max_num_regex_groups = 10;
     regmatch_t re_groups[max_num_regex_groups];
-    char *new_types;
-    
+    int is_typedef = 0;
+    int is_struct = 0;
+    int row_type = 0;
+
+    if (!regexec(&kt->typedef_re, buffer, max_num_regex_groups, re_groups, 0)){
+        is_typedef = V_IS_TYPEDEF;
+    }
+    if (!regexec(&kt->struct_re, buffer, max_num_regex_groups, re_groups, 0)){
+        is_struct = V_IS_STRUCT;
+    }
+
+    row_type = is_typedef + is_struct;
+
+    switch (row_type) {
+    case 1:
+        if (regexec(&kt->typedef_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
+            return;
+        }
+        add_type(4, re_groups, buffer, kt, statistics_data, line_num, filename);
+        break;
+    case 2:
+        if (regexec(&kt->struct_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
+            return;
+        }
+        add_type(2, re_groups, buffer, kt, statistics_data, line_num, filename);
+        break;
+    case 3:
+        if (regexec(&kt->typedef_struct_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
+            return;
+        }
+        add_type(4, re_groups, buffer, kt, statistics_data, line_num, filename);
+        // contare tra .rm_eo del gruppo 3 e .rm_eo del gruppo 4 quanti \n ci sono
+        add_type(3, re_groups, buffer, kt, statistics_data, line_num, filename);
+        break;
+    default:
+        return;
+        break;
+    }
+
     // TODO
     // se contiene typedef ma non struct usa C
     // se contiene struct usa A (se contiene anche typedef) o B 
@@ -202,21 +262,7 @@ void eventually_add_type(known_types *kt, char *buffer) {
     //     char * regexString = "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*(.*[^\\ ])\\s*;";
     //     B: gruppo 2: 2 va controllato
     //     char * regexString = "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*;";
-
     // C: gruppo 4 va aggiunto a types e controllato    
-    if (!regexec(&kt->typedef_re, buffer, max_num_regex_groups, re_groups, 0)){
-        if (regexec(&kt->ctypes, buffer, max_num_regex_groups, re_groups, 0) == 0) {
-            char var_name[re_groups[4].rm_eo - re_groups[4].rm_so + 1];
-            strncpy(var_name, buffer + re_groups[4].rm_so, re_groups[4].rm_eo - re_groups[4].rm_so);
-            var_name[re_groups[4].rm_eo - re_groups[4].rm_so] = 0;
-            new_types = malloc(strlen(kt->types) + 1 + strlen(var_name) + 1);
-            new_types[0] = 0;
-            strcat(new_types, kt->types);
-            strcat(new_types, "|");
-            strcat(new_types, var_name);
-            update_types(kt, new_types);
-            
-        }
-    }
+    
         
 }

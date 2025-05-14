@@ -9,12 +9,15 @@ typedef struct _errors {
     struct _errors *e;  // puntatore al prossimo errore
 } Errors;
 
+// TODO altra struct tipo errors che contiene nomi file e rispettivi size 
+
 /*  @brief è la struttura contenente la statistica di tutte le variabili esaminate 
  *  e i riferimenti agli eventuali errori
  */
 typedef struct {
     int totals;
     int total_errors;
+    int num_included_files;
     Errors *errors_list;
     int num_deleted_lines;             // DONT TOUCH! >:)
 } Statistics;

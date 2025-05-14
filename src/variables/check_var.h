@@ -44,6 +44,6 @@ void compile_types(known_types *kt);
  *  @param kt è la struttura `known_types` 
  *  @param buffer è la parte di testo da esaminare
  */
-void eventually_add_type(known_types *kt, char *buffer);
+void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_data, int line_num, char *filename);
 
 #endif

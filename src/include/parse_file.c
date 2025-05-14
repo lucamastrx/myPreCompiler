@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <string.h>
+#include <linux/limits.h>
 #include "parse_file.h"
 
 // TODO controllo errore riga 36
@@ -33,7 +34,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     regcomp(&include, INCLUDE_RE, REG_EXTENDED);
     
     char *line = malloc(lf_pos + 1);
-    if (!line) return -1;
+    if (!line) return -1; // TODO perror ed exit completo
     strncpy(line, buffer, lf_pos);
     line[lf_pos] = '\0';  // Termina la stringa
     
@@ -53,18 +54,27 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 		char nuovofile[PATH_MAX];
 		snprintf(nuovofile, sizeof(nuovofile)+1, "%s/%s", dir, gruppo1);
 
+        statistics_data->num_included_files+= 1;
 		// ricorsione sul file incluso
 		parse_file(nuovofile, fd, statistics_data);
 
 		free(filename_copy); // libera la copia
-		return line_num++;
+		line_num++;
+        return line_num;
 	}
-    
+
+    // comments_remover(buffer, lf_pos, statistics_data)
+    // static int in_blocco
+    // se in blocco cancella riga mettendo spazi escluso \n
+    // altrimenti cerca i caratteri di commento: // o /*
+    //      sostituisce con spazio tutti caratteri riga
+    //      se /* mette in blocco
+
     // compila ed eventualmente aggiunge nuovi types alla struttura kt
     compile_types(&kt);
-    eventually_add_type(&kt, buffer);
+    eventually_add_type(&kt, buffer, statistics_data, line_num, filename);
 
-    fprintf(fd, "%d: '%.*s'\n", line_num, lf_pos, buffer);
+    fprintf(fd, "%d: %.*s\n", line_num, lf_pos, buffer);
     
     // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica
     find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num);

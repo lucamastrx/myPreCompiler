@@ -37,6 +37,8 @@ void statistics_print(Statistics *statistics_data) {
     
     fprintf(stderr, "Variabili controllate: %d\n", statistics_data->totals);
     fprintf(stderr, "Variabili sbagliate: %d\n", statistics_data->total_errors);
+    fprintf(stderr, "Numero di righe cancellate: %d\n", statistics_data->num_deleted_lines);
+    fprintf(stderr, "Numero di file inclusi: %d\n", statistics_data->num_included_files);
 
     
     while (head != NULL) {
@@ -72,5 +74,6 @@ void cleanup_stat(Statistics *statistics_data) {
     statistics_data->errors_list = NULL;
     statistics_data->totals = 0;
     statistics_data->total_errors = 0;
+    statistics_data->num_included_files = 0;
     statistics_data->num_deleted_lines = 0;
 }
