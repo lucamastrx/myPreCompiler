@@ -1,94 +1,52 @@
 #include "comments_remover.h"
-#include <stdio.h>
-#include <stdlib.h>
 
+int comments_remover(char *line, int length, Statistics *statistics_data, int *in_multiline_comment, int *in_string) {
 
-int remove_comments(FILE *input, char *buffer, Statistics *stat) {
-    if (!input || !buffer) return -1;
+    for (int i = 0; i < length; i++) {
+        char c = line[i];
+        char next = (i + 1 < length) ? line[i + 1] : '\0';
 
-    fseek(input, 0, SEEK_END);
-    long file_size = ftell(input);
-    rewind(input);
+        // Gestione stringhe: ignorare commenti dentro virgolette
+        if (c == '"' && (i == 0 || line[i - 1] != '\\')) {
+            *in_string = !(*in_string);
+        }
 
-    int c, next;
-    int in_string = 0, in_char = 0;
-    int in_single_comment = 0, in_multi_comment = 0;
-    int deleted_lines = 0;
-    long i = 0;
+        if (*in_string) {
+            continue;
+        }
 
-    while ((c = fgetc(input)) != EOF) {
-        if (in_string) {
-            buffer[i++] = (char)c;
-            if (c == '\\') {
-                buffer[i++] = (char)fgetc(input); // escaped character
-            } else if (c == '"') {
-                in_string = 0;
+        // Se già dentro commento multi-riga
+        if (*in_multiline_comment) {
+            if (c == '*' && next == '/') {
+                line[i] = line[i + 1] = ' ';
+                *in_multiline_comment = 0;
+                i++; // salta '/'
+            } else if (c != '\n') {
+                line[i] = ' ';
             }
-        } else if (in_char) {
-            buffer[i++] = (char)c;
-            if (c == '\\') {
-                buffer[i++] = (char)fgetc(input); // escaped character
-            } else if (c == '\'') {
-                in_char = 0;
-            }
-        } else if (in_single_comment) {
-            if (c == '\n') {
-                buffer[i++] = (char)c;
-                in_single_comment = 0;
-                deleted_lines++;
-            } else {
-                buffer[i++] = ' ';
-            }
-        } else if (in_multi_comment) {
-            if (c == '*') {
-                next = fgetc(input);
-                if (next == '/') {
-                    buffer[i++] = ' ';
-                    buffer[i++] = ' ';
-                    in_multi_comment = 0;
-                } else {
-                    buffer[i++] = ' ';
-                    ungetc(next, input);
-                }
-            } else {
-                if (c == '\n') deleted_lines++;
-                if (c == '\n') {
-                    buffer[i++] = '\n';
-                } else {
-                    buffer[i++] = ' ';
+            statistics_data -> num_deleted_lines += 1;
+            continue;
+        }
+
+        // Commento singola riga: //
+        if (c == '/' && next == '/') {
+            for (int j = i; j < length; j++) {
+                if (line[j] != '\n') {
+                    line[j] = ' ';
                 }
             }
-        } else {
-            if (c == '"') {
-                in_string = 1;
-                buffer[i++] = (char)c;
-            } else if (c == '\'') {
-                in_char = 1;
-                buffer[i++] = (char)c;
-            } else if (c == '/') {
-                next = fgetc(input);
-                if (next == '/') {
-                    buffer[i++] = ' ';
-                    buffer[i++] = ' ';
-                    in_single_comment = 1;
-                } else if (next == '*') {
-                    buffer[i++] = ' ';
-                    buffer[i++] = ' ';
-                    in_multi_comment = 1;
-                } else {
-                    buffer[i++] = (char)c;
-                    ungetc(next, input);
-                }
-            } else {
-                buffer[i++] = (char)c;
-            }
+            statistics_data -> num_deleted_lines += 1;
+            break;
+        }
+
+        // Inizio commento multi-riga: /*
+        if (c == '/' && next == '*') {
+            line[i] = line[i + 1] = ' ';
+            *in_multiline_comment = 1;
+            statistics_data -> num_deleted_lines += 1;
+            i++; // salta '*'
         }
     }
 
-    buffer[i] = '\0';
-
-    stat->num_deleted_lines += deleted_lines;
     return 0;
 }
-
-

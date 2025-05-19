@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -35,6 +34,13 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     
     char *line = malloc(lf_pos + 1);
     if (!line) return -1; // TODO perror ed exit completo
+
+    // varibili di controllo per i commenti multilinea e per le stringhe
+    static int in_multi_comments = 0;  // static per mantenere stato tra le righe
+    static int in_string = 0;
+        
+    comments_remover(buffer, lf_pos + 1, statistics_data, &in_multi_comments, &in_string);    
+
     strncpy(line, buffer, lf_pos);
     line[lf_pos] = '\0';  // Termina la stringa
     
@@ -62,6 +68,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 		line_num++;
         return line_num;
 	}
+
 
     // comments_remover(buffer, lf_pos, statistics_data)
     // static int in_blocco
@@ -148,5 +155,4 @@ void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     // Chiude il file
     fclose(fd);
 }
-
 

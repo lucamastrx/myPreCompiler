@@ -7,6 +7,7 @@
 
 #include "../variables/check_var.h"
 #include "../statistics/statistics.h"
+#include "../comments/comments_remover.h"
 
 #define INCLUDE_RE "^#include[ ]+[\"<]([^\">]+)[\">]"
 //"^#include\s"([^"]+)""
