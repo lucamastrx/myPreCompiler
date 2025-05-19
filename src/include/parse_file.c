@@ -82,7 +82,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     eventually_add_type(&kt, buffer, statistics_data, line_num, filename);
 
     fprintf(fd, "%d: %.*s\n", line_num, lf_pos, buffer);
-    
+    statistics_data->num_line_file_input = line_num;    
     // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica
     find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num);
     line_num++; // metterlo nel return non ha effetto
@@ -150,7 +150,9 @@ void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
                 return;          // Esce dalla funzione
             }
         }
+        
     }
+
 
     // Chiude il file
     fclose(fd);

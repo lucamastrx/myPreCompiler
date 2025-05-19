@@ -39,7 +39,7 @@ void statistics_print(Statistics *statistics_data) {
     fprintf(stderr, "Variabili sbagliate: %d\n", statistics_data->total_errors);
     fprintf(stderr, "Numero di righe di commento eliminate: %d\n", statistics_data->num_deleted_lines);
     fprintf(stderr, "Numero di file inclusi: %d\n", statistics_data->num_included_files);
-
+    fprintf(stderr, "Numero di righe del file input: %d\n", statistics_data->num_line_file_input);
     
     while (head != NULL) {
         fprintf(stderr, "\t errore in %s riga %d\n", head->name, head->line);

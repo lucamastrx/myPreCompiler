@@ -10,6 +10,12 @@ typedef struct _errors {
 } Errors;
 
 // TODO altra struct tipo errors che contiene nomi file e rispettivi size 
+typedef struct _fileinfo {
+    char *name;
+    int num_line;
+    size_t size;
+    struct _fileinfo *fi;
+} Fileinfo;
 
 /*  @brief è la struttura contenente la statistica di tutte le variabili esaminate 
  *  e i riferimenti agli eventuali errori
@@ -18,8 +24,10 @@ typedef struct {
     int totals;
     int total_errors;
     int num_included_files;
+    int num_line_file_input;
+    int num_deleted_lines;
     Errors *errors_list;
-    int num_deleted_lines;             // DONT TOUCH! >:)
+    Fileinfo *file_info;
 } Statistics;
 
 /*  @brief Aggiunge un errore per il file `filename` e riga `line` alla struttura `statistics_data`

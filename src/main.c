@@ -12,7 +12,7 @@
 
 int main(int argc, char *argv[]) {
     ProgramOptions options;								// Struct per mantenere gli argomenti in input
-    Statistics statistics_data = {0, 0, 0, NULL, 0};		// Struct per mantenere le statistiche
+    Statistics statistics_data = {0, 0, 0, 0, 0, NULL, NULL};		// Struct per mantenere le statistiche
     //FILE *p_content = NULL; 							// è buona pratica assegnare il valore NULL ad un puntatore dichiarato			
     
     // Parsing degli argomenti
