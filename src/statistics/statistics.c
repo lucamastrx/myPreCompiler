@@ -37,12 +37,12 @@ void statistics_print(Statistics *statistics_data) {
     
     fprintf(stderr, "Variabili controllate: %d\n", statistics_data->totals);
     fprintf(stderr, "Variabili sbagliate: %d\n", statistics_data->total_errors);
-    fprintf(stderr, "Numero di righe cancellate: %d\n", statistics_data->num_deleted_lines);
+    fprintf(stderr, "Numero di righe di commento eliminate: %d\n", statistics_data->num_deleted_lines);
     fprintf(stderr, "Numero di file inclusi: %d\n", statistics_data->num_included_files);
 
     
     while (head != NULL) {
-        fprintf(stderr, "\t erroe in %s riga %d\n", head->name, head->line);
+        fprintf(stderr, "\t errore in %s riga %d\n", head->name, head->line);
         // passa all'errore successivo    
         head = head->e;
     }

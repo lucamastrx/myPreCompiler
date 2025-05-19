@@ -253,16 +253,6 @@ void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_d
     default:
         return;
         break;
-    }
-
-    // TODO
-    // se contiene typedef ma non struct usa C
-    // se contiene struct usa A (se contiene anche typedef) o B 
-    //     A: gruppo 3 e 4: 3 e 4 vanno aggiunti ai types e controllati
-    //     char * regexString = "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*(.*[^\\ ])\\s*;";
-    //     B: gruppo 2: 2 va controllato
-    //     char * regexString = "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*;";
-    // C: gruppo 4 va aggiunto a types e controllato    
-    
+    }    
         
 }

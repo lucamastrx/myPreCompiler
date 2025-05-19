@@ -6,7 +6,6 @@
 #include "include/parse_file.h"							
 #include "variables/check_var.h"						
 
-// TODO CHIARA fare cleanup_stat  (vedi come è fatta cleanup_options per ispirarti)
 // TODO i file vanno copiati, poi vanno chiusi tutti		
 // TODO chiudere tutti i file
 
@@ -91,7 +90,6 @@ int main(int argc, char *argv[]) {
     
     
     // Passa gli argomenti parsati alla funzione che trova tutti i file da includere
-	// TODO
 	
 	
 	
