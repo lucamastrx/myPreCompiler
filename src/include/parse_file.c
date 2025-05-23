@@ -27,20 +27,22 @@ int find_lf(char * line) {
 int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *fd, Statistics *statistics_data){
     
     static known_types kt = {0}; // struttura che contiene le regular expression utilizzate per il controllo variabili
-    
+    struct stat st;
+    int num_line = 17; // potremmo usare la funz in file_utils, ma ritorna size_t
     static regex_t include;
     regmatch_t matches[2];
     regcomp(&include, INCLUDE_RE, REG_EXTENDED);
     
     char *line = malloc(lf_pos + 1);
-    if (!line) return -1; // TODO perror ed exit completo
+    if (line==NULL) exit(1);
 
     // varibili di controllo per i commenti multilinea e per le stringhe
     static int in_multi_comments = 0;  // static per mantenere stato tra le righe
     static int in_string = 0;
         
-    comments_remover(buffer, lf_pos + 1, statistics_data, &in_multi_comments, &in_string);    
+    comments_remover(buffer, lf_pos + 1, statistics_data, &in_multi_comments, &in_string);
 
+    // inizio include
     strncpy(line, buffer, lf_pos);
     line[lf_pos] = '\0';  // Termina la stringa
     
@@ -64,33 +66,28 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 		// ricorsione sul file incluso
 		parse_file(nuovofile, fd, statistics_data);
 
+        stat(nuovofile, &st);
+        size_t size = st.st_size;
+
+        files_info_add(statistics_data, nuovofile, num_line, size);
+
 		free(filename_copy); // libera la copia
 		line_num++;
         return line_num;
 	}
 
 
-    // comments_remover(buffer, lf_pos, statistics_data)
-    // static int in_blocco
-    // se in blocco cancella riga mettendo spazi escluso \n
-    // altrimenti cerca i caratteri di commento: // o /*
-    //      sostituisce con spazio tutti caratteri riga
-    //      se /* mette in blocco
-
+    
     // compila ed eventualmente aggiunge nuovi types alla struttura kt
     compile_types(&kt);
     eventually_add_type(&kt, buffer, statistics_data, line_num, filename);
 
     fprintf(fd, "%d: %.*s\n", line_num, lf_pos, buffer);
-    statistics_data->num_line_file_input = line_num;    
+    statistics_data->num_line_file_input = line_num;
+    
     // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica
     find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num);
     line_num++; // metterlo nel return non ha effetto
-    /*
-    // simula include
-    if ((line_num == 9) && (strcmp(filename, "../test/test1/test1.c")==0)) {
-        parse_file("../test/test1/test1.h", fd, statistics_data);
-    }*/
     
     return line_num;
 }
@@ -99,17 +96,18 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     // Crea una struttura per memorizzare info sul file (dimensione, ecc.)
     struct stat st;
-
+    
     // Variabili per gestire la lettura riga per riga
     int lf_pos;
     long int offset, line_num;
-
+    
     // Ottiene la dimensione del file usando stat
     stat(filename, &st);
     size_t size = st.st_size;
-
+    
     // Alloca un buffer in memoria della stessa dimensione del file (+1 per il terminatore \0)
-    char *buffer = malloc(size + 1); 
+    char *buffer = malloc(size + 1);
+    if (buffer==NULL) exit(1);
     
     // Apre il file in modalità lettura
     FILE * fd = fopen(filename, "r");
@@ -117,10 +115,10 @@ void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     // Legge tutto il contenuto del file nel buffer
     // fread restituisce il numero di byte effettivamente letti
     size_t num_read = fread(buffer, 1, size, fd);
-
+    
     // Per sicurezza, aggiunge il terminatore di stringa \0
     buffer[num_read] = '\0';
-
+    
     // Inizializza le variabili di controllo
     lf_pos = 0;          // posizione dell'accapo '\n'
     offset = 0;          // posizione corrente nel buffer
@@ -139,20 +137,20 @@ void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
             
             // Avanza nel buffer, andando alla riga successiva
             offset += lf_pos + 1;
-
+            
             // Cerca la prossima posizione di '\n' nel buffer restante
             lf_pos = find_lf(buffer + offset);
-
+            
             // Se non c'è più '\n', elabora l'ultima parte rimasta
             if (lf_pos < 0) {
                 line_num = process_line(filename, line_num, size, buffer + offset, fdout, statistics_data);
                 fclose(fd);      // Chiude il file
                 return;          // Esce dalla funzione
             }
+            statistics_data->size_input = size;
         }
         
     }
-
 
     // Chiude il file
     fclose(fd);

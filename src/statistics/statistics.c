@@ -1,16 +1,15 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "statistics.h"
 
 
 // funzione per aggiungere un errore alla lista
-void statistics_add(Statistics *statistics_data, int line, const char *filename){
+void errors_add(Statistics *statistics_data, int line, const char *filename){
     Errors *p = statistics_data->errors_list; // puntatore alla lista degli errori
     
     // alloca la memoria per il nuovo errore
     Errors *new = malloc(sizeof(Errors));
+    if (new==NULL) exit(1);
     new->name = malloc(strlen(filename)+1);
+    if (new->name==NULL) exit(1);
 
     // copia nel nuovo errore i riferimenti di filename e riga
     strcpy(new->name, filename);
@@ -30,21 +29,59 @@ void statistics_add(Statistics *statistics_data, int line, const char *filename)
     }
 }
 
+// funzione per aggiungere un file conle respiettive informazioni alla lista
+void files_info_add(Statistics *statistics_data, const char *filename, int num_line, size_t size){
+    Fileinfo *p = statistics_data->files_info; // puntatore alla lista degli errori
+    
+    // alloca la memoria per il nuovo errore
+    Fileinfo *new = malloc(sizeof(Fileinfo));
+    if (new==NULL) exit(1);
+    new->name = malloc(strlen(filename)+1);
+    if (new->name==NULL) exit(1);
+
+    // copia nel nuovo errore i riferimenti di filename e riga
+    strcpy(new->name, filename);
+    new->num_line = num_line;
+    new->size = size;
+    new->fi = NULL;
+
+    // aggiunge il nuovo errore alla coda della lista errors_list
+    if (statistics_data->files_info == NULL) {
+        // se la lista è vuota aggiunge il nuovo valore
+        statistics_data->files_info = new;
+    } else {
+        // cerca l'ultimo elemento della coda e ci aggiunge il nuovo valore
+        while (p->fi != NULL) {
+            p = p->fi;
+        }
+        p->fi = new;
+    }
+}
+
 // stampa a video le statistiche sulle variabili controllate
 void statistics_print(Statistics *statistics_data) {
-    Errors *head; // primo errore nella lista
-    head = statistics_data->errors_list;
+    Errors *head_e; // primo errore nella lista
+    Fileinfo *head_fi; // primo file della lista
+    head_e = statistics_data->errors_list;
+    head_fi = statistics_data->files_info;
     
     fprintf(stderr, "Variabili controllate: %d\n", statistics_data->totals);
     fprintf(stderr, "Variabili sbagliate: %d\n", statistics_data->total_errors);
     fprintf(stderr, "Numero di righe di commento eliminate: %d\n", statistics_data->num_deleted_lines);
     fprintf(stderr, "Numero di file inclusi: %d\n", statistics_data->num_included_files);
     fprintf(stderr, "Numero di righe del file input: %d\n", statistics_data->num_line_file_input);
+    fprintf(stderr, "Dimensione del file di input: %zu\n", statistics_data->size_input);
+    fprintf(stderr, "Dimensione del file di output: %zu\n", statistics_data->size_output);
     
-    while (head != NULL) {
-        fprintf(stderr, "\t errore in %s riga %d\n", head->name, head->line);
+    while (head_e != NULL) {
+        fprintf(stderr, "\t errore in %s riga %d\n", head_e->name, head_e->line);
         // passa all'errore successivo    
-        head = head->e;
+        head_e = head_e->e;
+    }
+    while (head_fi != NULL) {
+        fprintf(stderr, "file incluso: %s; numero di righe: %d; dimensione: %zu\n", head_fi->name, head_fi->num_line, head_fi->size);
+        // passa al file successivo    
+        head_fi = head_fi->fi;
     }
 }
 
