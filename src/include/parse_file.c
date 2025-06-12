@@ -82,7 +82,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     compile_types(&kt);
     eventually_add_type(&kt, buffer, statistics_data, line_num, filename);
 
-    fprintf(fd, "%d: %.*s\n", line_num, lf_pos, buffer);
+    statistics_data->size_output += fprintf(fd, "%d: %.*s\n", line_num, lf_pos, buffer);
     statistics_data->num_line_file_input = line_num;
     
     // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica

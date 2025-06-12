@@ -41,8 +41,6 @@ int main(int argc, char *argv[]) {
     // a partire de filename_input legge i file e li processa simulando anche un include    
     parse_file(filename_input, fd_output, &statistics_data);
 
-    size_t size = get_file_dim(fd_output);
-    statistics_data.size_output = size;
     
     if (options.verbose == 1) {
         statistics_print(&statistics_data);
