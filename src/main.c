@@ -30,7 +30,7 @@ int main(int argc, char *argv[]) {
     	fd_output = stdout;
     } else {
     	fd_output = fopen(filename_output, "w+");
-    	if (validate_opened_file(fd_output, true, true, false, false) == NULL) {
+    	if (validate_opened_file(fd_output, false, true, false, false) == NULL) {
     		perror("Validazione file fallita");
     		cleanup_stat(&statistics_data);
         	cleanup_options(&options);
