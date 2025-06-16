@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <string.h>
-#include <linux/limits.h>
 #include "parse_file.h"
 #include "../utils/file_utils.h"
 
