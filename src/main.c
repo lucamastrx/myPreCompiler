@@ -25,7 +25,8 @@ int main(int argc, char *argv[]) {
     char *filename_input = options.input_file;
     char *filename_output = options.output_file;
     FILE *fd_output;
-    
+    statistics_data.num_line_file_input = get_line_count(filename_input);
+
     if (filename_output == NULL) {
     	fd_output = stdout;
     } else {

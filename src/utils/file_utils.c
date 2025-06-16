@@ -41,16 +41,19 @@ int get_line_count(const char* filename) {
     
     int righe = 0;
     int ch;
+    if ((ch = fgetc(fd)) == EOF) {
+        return 0;
+    }
     while ((ch = fgetc(fd)) != EOF) {
         if (ch == '\n') {
             righe++;
         }
     }
-
-    // Se il file non è vuoto e non termina con \n, conta anche l’ultima riga
+    // righe++;
+    /* // Se il file non è vuoto e non termina con \n, conta anche l’ultima riga
     if (ftell(fd) > 0 && ch != '\n') {
         righe++;
-    }
+    } */
 
     fclose(fd);
     return righe;
