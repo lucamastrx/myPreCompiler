@@ -4,8 +4,8 @@
 #include <string.h>
 #include <linux/limits.h>
 #include "parse_file.h"
+#include "../utils/file_utils.h"
 
-// TODO controllo errore riga 36
 
 // Trova la posizione del carattere '\n' (line feed)
 // restituisce -1 se non trova \n, altrimenti ne restituisce la posizione
@@ -93,7 +93,15 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 }
 
 // FUNZIONE PRINCIPALE: legge e processa un file riga per riga
-void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
+int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
+	// Apre il file in modalità lettura
+    FILE * fd = fopen(filename, "r");
+    if (validate_opened_file(fd, true, false, false, false) == NULL) {
+    	fprintf(stderr, "Errore apertura file: %s: ", filename);
+    	perror("");
+    	return 1;
+	}
+		
     // Crea una struttura per memorizzare info sul file (dimensione, ecc.)
     struct stat st;
     
@@ -108,9 +116,6 @@ void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     // Alloca un buffer in memoria della stessa dimensione del file (+1 per il terminatore \0)
     char *buffer = malloc(size + 1);
     if (buffer==NULL) exit(1);
-    
-    // Apre il file in modalità lettura
-    FILE * fd = fopen(filename, "r");
 
     // Legge tutto il contenuto del file nel buffer
     // fread restituisce il numero di byte effettivamente letti
@@ -145,7 +150,7 @@ void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
             if (lf_pos < 0) {
                 line_num = process_line(filename, line_num, size, buffer + offset, fdout, statistics_data);
                 fclose(fd);      // Chiude il file
-                return;          // Esce dalla funzione
+                return 0;          // Esce dalla funzione
             }
             statistics_data->size_input = size;
         }
@@ -153,6 +158,12 @@ void parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     }
 
     // Chiude il file
-    fclose(fd);
+    if (fclose(fd) != 0) {
+    	fprintf(stderr, "Errore chiusura file: %s: ", filename);
+    	perror("");
+    	return 1;
+	}
+      
+    return 0;
 }
 

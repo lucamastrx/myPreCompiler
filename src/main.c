@@ -30,7 +30,7 @@ int main(int argc, char *argv[]) {
     	fd_output = stdout;
     } else {
     	fd_output = fopen(filename_output, "w+");
-    	if (validate_opened_file(fd_output, false, true, false, false) == NULL) {
+    	if (validate_opened_file(fd_output, true, true, false, false) == NULL) {
     		perror("Validazione file fallita");
     		cleanup_stat(&statistics_data);
         	cleanup_options(&options);
@@ -39,7 +39,11 @@ int main(int argc, char *argv[]) {
     }
     
     // a partire de filename_input legge i file e li processa simulando anche un include    
-    parse_file(filename_input, fd_output, &statistics_data);
+    if (parse_file(filename_input, fd_output, &statistics_data) == 1) {
+    	cleanup_stat(&statistics_data);
+        cleanup_options(&options);
+        return 1;
+    }
 
     
     if (options.verbose == 1) {

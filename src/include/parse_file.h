@@ -16,7 +16,9 @@
  *  @param filename è il nome del file da controllare
  *  @param fdout è il file descriptor del file di output
  *  @param statistics_data è la struttura dati che conterrà le statistiche sui file esaminati
+ *
+ *  @return 1 se ci sono errori, 0 altrimenti.
  */
-void parse_file(char *filename, FILE *fdout, Statistics *statistics_data);
+int parse_file(char *filename, FILE *fdout, Statistics *statistics_data);
 
 #endif
