@@ -34,10 +34,6 @@ size_t get_file_dim(FILE* file) {
 }
 
 int get_line_count(const char* filename) {
-
-	// se il primo carattere è EOF return 0
-	
-	// conta ogni \n. ritorna \n + 1 
     FILE *fd = fopen(filename, "r");
     if (validate_opened_file(fd, true, false, false, false) == NULL) {
         return -1;

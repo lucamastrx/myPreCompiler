@@ -1,27 +1,23 @@
 # TODO
 | Status     | Task     							     | Note  											|
 | :--------: | ----------------------------------------- | ------------------------------------------------ |
-|IN PROGRESS | Stat: dim in byte e num righe(!)          | Per il file in input da comando!!!    			|
+|DONE        | Stat: dim in byte e num righe             | Per il file in input da comando!!!    			|
 ||||
-|IN PROGRESS | Stat: dim in byte e num righe(!)          | Per ogni file incluso          					|
+|IN PROGRESS | Stat: dim in byte e num righe             | Per ogni file incluso          					|
 ||||
-|IN PROGRESS | Stat: dim in byte e num righe(!)          | Per l'output finale            					|
+|IN PROGRESS | Stat: dim in byte e num righe             | Per l'output finale            					|
 ||||
-|IN PROGRESS | Trovare file da includere                 |1. solo file ".h" in CWD                          | Controllare: includere file che non esiste, file vuoto, inclusione doppia (A->B
-									   A->C)
+|IN PROGRESS | Trovare file da includere                 |1. solo file ".h" in CWD                          |
 |            |										     |2. possibile inclusione annidata                  |
 |            |                                           |3. Stat: numero di file inclusi                   |
 ||||
-|DONE        | Produrre file con tutti gli include       |       |
+|TODO	     | Produrre file con tutti gli include       |       |
 ||||
 |TODO        | Output fare ridirezione >                 |       |
 ||||
 |IN PROGRESS | Gestione Errori						     |       |
 ||||
-|            | validate_file tenere o no                 |       |
-||||
 |TODO        | Caso di test sviluppato da noi            |       |
-
 ||||
 |DONE        | remove_comments(FILE *p, struct)          |       |                                            
 ||||
