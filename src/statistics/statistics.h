@@ -55,7 +55,7 @@ void errors_add(Statistics *statistics_data, int line, const char *filename);
  * @param num_line è il numero di righe del file incluso
  * @param size è la dimensione del file incluso
  */
- void files_info_add(Statistics *statistics_data, const char *filename, int num_line, size_t size);
+ void files_info_add(Statistics *statistics_data, const char *filename, size_t size);
 
 /*  @brief stampa su stderr la statistica (`statistics_data`) delle varibili contenute nei file esaminati
  *  @param statistics_data 

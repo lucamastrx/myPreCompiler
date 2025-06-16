@@ -1,5 +1,5 @@
 #include "statistics.h"
-
+#include "../utils/file_utils.h"
 
 // funzione per aggiungere un errore alla lista
 void errors_add(Statistics *statistics_data, int line, const char *filename){
@@ -30,7 +30,7 @@ void errors_add(Statistics *statistics_data, int line, const char *filename){
 }
 
 // funzione per aggiungere un file conle respiettive informazioni alla lista
-void files_info_add(Statistics *statistics_data, const char *filename, int num_line, size_t size){
+void files_info_add(Statistics *statistics_data, const char *filename, size_t size){
     Fileinfo *p = statistics_data->files_info; // puntatore alla lista degli errori
     
     // alloca la memoria per il nuovo errore
@@ -38,7 +38,7 @@ void files_info_add(Statistics *statistics_data, const char *filename, int num_l
     if (new==NULL) exit(1);
     new->name = malloc(strlen(filename)+1);
     if (new->name==NULL) exit(1);
-
+    int num_line = get_line_count(filename);
     // copia nel nuovo errore i riferimenti di filename e riga
     strcpy(new->name, filename);
     new->num_line = num_line;
@@ -71,6 +71,7 @@ void statistics_print(Statistics *statistics_data) {
     fprintf(stderr, "Numero di file inclusi: %d\n", statistics_data->num_included_files);
     fprintf(stderr, "Numero di righe del file input: %d\n", statistics_data->num_line_file_input);
     fprintf(stderr, "Dimensione del file di input: %zu\n", statistics_data->size_input);
+    fprintf(stderr, "Numero di righe del file output: %d\n", statistics_data->num_line_file_output);
     fprintf(stderr, "Dimensione del file di output: %zu\n", statistics_data->size_output);
     
     while (head_e != NULL) {
