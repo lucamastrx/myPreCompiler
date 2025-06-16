@@ -33,33 +33,26 @@ size_t get_file_dim(FILE* file) {
     return (size_t)fine;
 }
 
-size_t get_line_count(FILE* file) {
-    if (!file) {
-        return (size_t)-1;
+int get_line_count(const char* filename) {
+    FILE *fd = fopen(filename, "r");
+    if (validate_opened_file(fd, true, false, false, false) == NULL) {
+        return -1;
     }
-
-    long posizione_iniziale = ftell(file);
-    if (posizione_iniziale == -1L) {
-        return (size_t)-1;
-    }
-
-    rewind(file); // Parti dall'inizio
-
-    size_t righe = 0;
+    
+    int righe = 0;
     int ch;
-    while ((ch = fgetc(file)) != EOF) {
+    while ((ch = fgetc(fd)) != EOF) {
         if (ch == '\n') {
             righe++;
         }
     }
 
     // Se il file non è vuoto e non termina con \n, conta anche l’ultima riga
-    if (ftell(file) > 0 && ch != '\n') {
+    if (ftell(fd) > 0 && ch != '\n') {
         righe++;
     }
 
-    fseek(file, posizione_iniziale, SEEK_SET); // Ripristina la posizione iniziale
-
+    fclose(fd);
     return righe;
 }
 

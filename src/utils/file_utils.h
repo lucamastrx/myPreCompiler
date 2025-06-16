@@ -18,7 +18,7 @@
  *
  * @note La posizione del file viene ripristinata al termine.
  */
-size_t get_line_count(FILE* file);
+int get_line_count(const char* filename);
 
 /**
  * @brief Restituisce la dimensione in byte di un file già aperto.

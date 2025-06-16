@@ -28,7 +28,6 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     
     static known_types kt = {0}; // struttura che contiene le regular expression utilizzate per il controllo variabili
     struct stat st;
-    int num_line = 17; // potremmo usare la funz in file_utils, ma ritorna size_t
     static regex_t include;
     regmatch_t matches[2];
     regcomp(&include, INCLUDE_RE, REG_EXTENDED);
@@ -69,21 +68,22 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
         stat(nuovofile, &st);
         size_t size = st.st_size;
 
-        files_info_add(statistics_data, nuovofile, num_line, size);
+        files_info_add(statistics_data, nuovofile, size);
 
 		free(filename_copy); // libera la copia
 		line_num++;
         return line_num;
 	}
-
+    
 
     
     // compila ed eventualmente aggiunge nuovi types alla struttura kt
     compile_types(&kt);
     eventually_add_type(&kt, buffer, statistics_data, line_num, filename);
 
-    statistics_data->size_output += fprintf(fd, "%d: %.*s\n", line_num, lf_pos, buffer);
+    statistics_data->size_output += fprintf(fd, "%.*s\n", lf_pos, buffer);
     statistics_data->num_line_file_input = line_num;
+    statistics_data->num_line_file_output += 1;
     
     // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica
     find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num);
@@ -112,7 +112,7 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     // Ottiene la dimensione del file usando stat
     stat(filename, &st);
     size_t size = st.st_size;
-    
+
     // Alloca un buffer in memoria della stessa dimensione del file (+1 per il terminatore \0)
     char *buffer = malloc(size + 1);
     if (buffer==NULL) exit(1);
@@ -139,7 +139,6 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
             // Elabora la riga trovata: passa filename, numero di riga, posizione del \n, 
             //      puntatore a inizio riga, file descriptor del file di output, struttura per la statistica
             line_num = process_line(filename, line_num, lf_pos, buffer + offset, fdout, statistics_data); 
-            
             // Avanza nel buffer, andando alla riga successiva
             offset += lf_pos + 1;
             
