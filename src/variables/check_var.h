@@ -2,6 +2,7 @@
 #define CHECK_VAR_H
 
 #include "../statistics/statistics.h"
+#include "../utils/file_utils.h"
 
 #define FIRST_RE "\\s*(((typedef|register|volatile|void|_Bool|complex|_Complex|auto|const|static|struct|unsigned|long|short|int|float|char|double|\\w+_t"
 #define SECOND_RE ")*)*[ *])*([^=;[()]*[^ ()=;[])"

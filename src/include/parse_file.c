@@ -31,9 +31,8 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     regmatch_t matches[2];
     regcomp(&include, INCLUDE_RE, REG_EXTENDED);
     
-    char *line = malloc(lf_pos + 1);
-    if (line==NULL) exit(1);
-
+    char *line = SAFEMALLOC(lf_pos + 1);
+    
     // varibili di controllo per i commenti multilinea e per le stringhe
     static int in_multi_comments = 0;  // static per mantenere stato tra le righe
     static int in_string = 0;
@@ -113,9 +112,8 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     size_t size = st.st_size;
 
     // Alloca un buffer in memoria della stessa dimensione del file (+1 per il terminatore \0)
-    char *buffer = malloc(size + 1);
-    if (buffer==NULL) exit(1);
-
+    char *buffer = SAFEMALLOC(size + 1);
+    
     // Legge tutto il contenuto del file nel buffer
     // fread restituisce il numero di byte effettivamente letti
     size_t num_read = fread(buffer, 1, size, fd);

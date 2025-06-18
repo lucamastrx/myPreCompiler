@@ -98,17 +98,17 @@ void find_var(known_types *kt, char *line, int line_lenght, Statistics *statisti
     
     // Alloca un buffer temporaneo null-terminato
     // e ci copia dentro la linea da esaminare
-    char *line_copy = malloc(line_lenght + 1);
-    if (line_copy==NULL) exit(1);
+    char *line_copy = SAFEMALLOC(line_lenght + 1);
+    
     strncpy(line_copy, line, line_lenght);
     line_copy[line_lenght] = '\0';  // Termina la stringa
 
     // crea due variabili che serviranno per le copie della riga per l'uso successivo di `strtok` 
     char *source;
-    char *rsource = malloc(strlen(line_copy) + 1);
-    if (rsource==NULL) exit(1);
-    char *tsource = malloc(strlen(line_copy) + 1);
-    if (tsource==NULL) exit(1);
+    char *rsource = SAFEMALLOC(strlen(line_copy) + 1);
+    
+    char *tsource = SAFEMALLOC(strlen(line_copy) + 1);
+    
 
     // return 0 se c'è match, REG_NOMATCH per failure 
     end_with_a_semicolon = regexec(&kt->semicolon, line_copy, max_num_regex_groups, re_groups, 0);
@@ -156,17 +156,13 @@ void compile_types(known_types *kt) {
     char *complete;
 
     if (kt->first == NULL) {
-        kt->first = malloc(strlen(FIRST_RE)+1);
-        if (kt->first==NULL) exit(1);
-        kt->last = malloc(strlen(SECOND_RE)+1);
-        if (kt->last==NULL) exit(1);
+        kt->first = SAFEMALLOC(strlen(FIRST_RE)+1);
+        kt->last = SAFEMALLOC(strlen(SECOND_RE)+1);
         strcpy(kt->first, FIRST_RE);
         strcpy(kt->last, SECOND_RE);
-        kt->types = malloc(1);
-        if (kt->types==NULL) exit(1);
+        kt->types = SAFEMALLOC(1);
         strcpy(kt->types, "");
-        complete = malloc(strlen(kt->first)+strlen(kt->last)+strlen(kt->types));
-        if (complete==NULL) exit(1);
+        complete = SAFEMALLOC(strlen(kt->first)+strlen(kt->last)+strlen(kt->types));
         complete[0] = 0;
         strcat(complete, kt->first);
         strcat(complete, kt->last);
@@ -188,8 +184,7 @@ void update_types(known_types *kt, char *new_types) {
 
     kt->types = new_types;
     
-    complete = malloc(strlen(kt->first)+strlen(kt->last)+strlen(kt->types));
-    if (complete==NULL) exit(1);
+    complete = SAFEMALLOC(strlen(kt->first)+strlen(kt->last)+strlen(kt->types));
     complete[0] = 0;
     strcat(complete, kt->first);
     strcat(complete, kt->types);
@@ -205,8 +200,7 @@ void add_type(int g, regmatch_t *re_groups, char *buffer, known_types *kt, Stati
     
     strncpy(var_name, buffer + re_groups[g].rm_so, re_groups[g].rm_eo - re_groups[g].rm_so);
     var_name[re_groups[g].rm_eo - re_groups[g].rm_so] = 0;
-    new_types = malloc(strlen(kt->types) + 1 + strlen(var_name) + 1);
-    if (new_types==NULL) exit(1);
+    new_types = SAFEMALLOC(strlen(kt->types) + 1 + strlen(var_name) + 1);
     new_types[0] = 0;
     strcat(new_types, kt->types);
     strcat(new_types, "|");

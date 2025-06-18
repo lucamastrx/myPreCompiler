@@ -7,6 +7,16 @@
 #include <unistd.h>   // ftruncate, fileno  
 
 
+void* safe_malloc(size_t n, unsigned long line) {
+    void* m = malloc(n);
+    if (!m)
+    {
+        fprintf(stderr, "[%s:%lu]Out of memory(%lu bytes)\n",
+                __FILE__, line, (unsigned long)n);
+        exit(EXIT_FAILURE);
+    }
+    return m;
+}
 
 size_t get_file_dim(FILE* file) {
     if (!file) {
@@ -46,10 +56,15 @@ int get_line_count(const char* filename) {
     }
     while ((ch = fgetc(fd)) != EOF) {
         if (ch == '\n') {
-            righe++;
+            // righe++;
+            int ch2 = fgetc(fd);
+            if (ch2 !=  EOF) {
+                righe++;
+            } else {break;}
+            fseek(fd, -1, SEEK_CUR);
         }
     }
-    // righe++;
+    righe++;
     /* // Se il file non è vuoto e non termina con \n, conta anche l’ultima riga
     if (ftell(fd) > 0 && ch != '\n') {
         righe++;

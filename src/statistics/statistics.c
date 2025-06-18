@@ -6,11 +6,9 @@ void errors_add(Statistics *statistics_data, int line, const char *filename){
     Errors *p = statistics_data->errors_list; // puntatore alla lista degli errori
     
     // alloca la memoria per il nuovo errore
-    Errors *new = malloc(sizeof(Errors));
-    if (new==NULL) exit(1);
-    new->name = malloc(strlen(filename)+1);
-    if (new->name==NULL) exit(1);
-
+    Errors *new = SAFEMALLOC(sizeof(Errors));
+    new->name = SAFEMALLOC(strlen(filename)+1);
+    
     // copia nel nuovo errore i riferimenti di filename e riga
     strcpy(new->name, filename);
     new->line = line;
@@ -34,10 +32,9 @@ void files_info_add(Statistics *statistics_data, const char *filename, size_t si
     Fileinfo *p = statistics_data->files_info; // puntatore alla lista degli errori
     
     // alloca la memoria per il nuovo errore
-    Fileinfo *new = malloc(sizeof(Fileinfo));
-    if (new==NULL) exit(1);
-    new->name = malloc(strlen(filename)+1);
-    if (new->name==NULL) exit(1);
+    Fileinfo *new = SAFEMALLOC(sizeof(Fileinfo));
+    new->name = SAFEMALLOC(strlen(filename)+1);
+    
     int num_line = get_line_count(filename);
     // copia nel nuovo errore i riferimenti di filename e riga
     strcpy(new->name, filename);
@@ -67,23 +64,22 @@ void statistics_print(Statistics *statistics_data) {
     
     fprintf(stderr, "Variabili controllate: %d\n", statistics_data->totals);
     fprintf(stderr, "Variabili sbagliate: %d\n", statistics_data->total_errors);
-    fprintf(stderr, "Numero di righe di commento eliminate: %d\n", statistics_data->num_deleted_lines);
-    fprintf(stderr, "Numero di file inclusi: %d\n", statistics_data->num_included_files);
-    fprintf(stderr, "Numero di righe del file input: %d\n", statistics_data->num_line_file_input);
-    fprintf(stderr, "Dimensione del file di input: %zu\n", statistics_data->size_input);
-    fprintf(stderr, "Numero di righe del file output: %d\n", statistics_data->num_line_file_output);
-    fprintf(stderr, "Dimensione del file di output: %zu\n", statistics_data->size_output);
-    
     while (head_e != NULL) {
         fprintf(stderr, "\t errore in %s riga %d\n", head_e->name, head_e->line);
         // passa all'errore successivo    
         head_e = head_e->e;
     }
+    fprintf(stderr, "Numero di righe di commento eliminate: %d\n", statistics_data->num_deleted_lines);
+    fprintf(stderr, "Numero di file inclusi: %d\n", statistics_data->num_included_files);
     while (head_fi != NULL) {
-        fprintf(stderr, "file incluso: %s; numero di righe: %d; dimensione: %zu\n", head_fi->name, head_fi->num_line, head_fi->size);
+        fprintf(stderr, "\t file incluso: %s; numero di righe: %d; dimensione: %zu\n", head_fi->name, head_fi->num_line, head_fi->size);
         // passa al file successivo    
         head_fi = head_fi->fi;
     }
+    fprintf(stderr, "Numero di righe del file input: %d\n", statistics_data->num_line_file_input);
+    fprintf(stderr, "Dimensione del file di input: %zu\n", statistics_data->size_input);
+    fprintf(stderr, "Numero di righe del file output: %d\n", statistics_data->num_line_file_output);
+    fprintf(stderr, "Dimensione del file di output: %zu\n", statistics_data->size_output);
 }
 
 void cleanup_stat(Statistics *statistics_data) {
