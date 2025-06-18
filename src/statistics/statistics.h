@@ -6,6 +6,10 @@
 #include <string.h>
 #include "../utils/file_utils.h"
 
+#define RED     "\x1b[31m"
+#define GREEN   "\x1b[32m"
+#define BOLD    "\x1b[1m"
+#define RESET   "\x1b[0m"
 
 /*  @brief è la struttura contenente i riferimenti a una variabile errata
 */

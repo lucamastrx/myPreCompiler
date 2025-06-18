@@ -62,24 +62,24 @@ void statistics_print(Statistics *statistics_data) {
     head_e = statistics_data->errors_list;
     head_fi = statistics_data->files_info;
     
-    fprintf(stderr, "Variabili controllate: %d\n", statistics_data->totals);
-    fprintf(stderr, "Variabili sbagliate: %d\n", statistics_data->total_errors);
+    fprintf(stderr, "Variabili controllate: " BOLD "%d" RESET "\n", statistics_data->totals);
+    fprintf(stderr, "Variabili sbagliate: " BOLD "%d" RESET "\n", statistics_data->total_errors);
     while (head_e != NULL) {
-        fprintf(stderr, "\t errore in %s riga %d\n", head_e->name, head_e->line);
+        fprintf(stderr, "\t " RED "errore" RESET " in %s riga %d" RESET "\n", head_e->name, head_e->line);
         // passa all'errore successivo    
         head_e = head_e->e;
     }
-    fprintf(stderr, "Numero di righe di commento eliminate: %d\n", statistics_data->num_deleted_lines);
-    fprintf(stderr, "Numero di file inclusi: %d\n", statistics_data->num_included_files);
+    fprintf(stderr, "Numero di righe di commento eliminate: " BOLD "%d" RESET "\n", statistics_data->num_deleted_lines);
+    fprintf(stderr, "Numero di file inclusi: " BOLD "%d" RESET "\n", statistics_data->num_included_files);
     while (head_fi != NULL) {
-        fprintf(stderr, "\t file incluso: %s; numero di righe: %d; dimensione: %zu\n", head_fi->name, head_fi->num_line, head_fi->size);
+        fprintf(stderr, "\t " GREEN "file incluso:" RESET " %s numero di righe: %d dimensione: %zu\n", head_fi->name, head_fi->num_line, head_fi->size);
         // passa al file successivo    
         head_fi = head_fi->fi;
     }
-    fprintf(stderr, "Numero di righe del file input: %d\n", statistics_data->num_line_file_input);
-    fprintf(stderr, "Dimensione del file di input: %zu\n", statistics_data->size_input);
-    fprintf(stderr, "Numero di righe del file output: %d\n", statistics_data->num_line_file_output);
-    fprintf(stderr, "Dimensione del file di output: %zu\n", statistics_data->size_output);
+    fprintf(stderr, "Numero di righe del file input: " BOLD "%d" RESET "\n", statistics_data->num_line_file_input);
+    fprintf(stderr, "Dimensione del file di input: " BOLD "%zu" RESET "\n", statistics_data->size_input);
+    fprintf(stderr, "Numero di righe del file output: " BOLD "%d" RESET "\n", statistics_data->num_line_file_output);
+    fprintf(stderr, "Dimensione del file di output: " BOLD "%zu" RESET "\n", statistics_data->size_output);
 }
 
 void cleanup_stat(Statistics *statistics_data) {
