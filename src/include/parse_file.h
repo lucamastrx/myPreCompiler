@@ -11,9 +11,11 @@
 
 #define INCLUDE_RE "^#include[ ]+[\"<]([^\">]+)[\">]"
 //"^#include\s"([^"]+)""
+#ifndef PATH_MAX
 #define PATH_MAX 4096
+#endif
 
-#define mipiaccionolenonne
+
 /*  @brief Effettua il pasrsing del file `filename` controllando le variabili 
  *  @param filename è il nome del file da controllare
  *  @param fdout è il file descriptor del file di output
