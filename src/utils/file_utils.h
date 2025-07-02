@@ -6,7 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>	
-#include <unistd.h>   // ftruncate, fileno  
+#include <unistd.h>   // ftruncate, fileno
+#include <sys/stat.h> 
 
 #define BUFFER_SIZE 1024
 #define MAX_COPIE 100
