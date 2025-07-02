@@ -38,6 +38,10 @@ void files_info_add(Statistics *statistics_data, const char *filename, size_t si
     int num_line = get_line_count(filename);
     // copia nel nuovo errore i riferimenti di filename e riga
     strcpy(new->name, filename);
+
+    if (size <= 0) {
+        num_line = 0; // se la dimensione è zero, non ha senso avere righe
+    }
     new->num_line = num_line;
     new->size = size;
     new->fi = NULL;
