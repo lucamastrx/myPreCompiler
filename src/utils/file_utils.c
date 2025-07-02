@@ -18,30 +18,7 @@ void* safe_malloc(size_t n, unsigned long line) {
     return m;
 }
 
-size_t get_file_dim(FILE* file) {
-    if (!file) {
-        return (size_t)-1;
-    }
 
-    long posizione_corrente = ftell(file);  // Salva la posizione attuale
-    if (posizione_corrente == -1L) {
-        return (size_t)-1;
-    }
-
-    if (fseek(file, 0, SEEK_END) != 0) {
-        return (size_t)-1;
-    }
-
-    long fine = ftell(file);
-    if (fine == -1L) {
-        return (size_t)-1;
-    }
-
-    // Ripristina posizione originale
-    fseek(file, posizione_corrente, SEEK_SET);
-
-    return (size_t)fine;
-}
 
 int get_line_count(const char* filename) {
     FILE *fd = fopen(filename, "r");
@@ -77,63 +54,6 @@ int get_line_count(const char* filename) {
     return righe;
 }
 
-FILE* copy_file_from_fp_and_close_original(FILE *originale, const char *nomeCopia, const char *modalitaCopia) {
-    // Usa la funzione esistente per copiare il file
-    FILE *fileCopia = copy_file_from_fp(originale, nomeCopia, modalitaCopia);
-    if (!fileCopia) {
-    	fclose(originale);
-        return NULL;  // Se la copia fallisce, ritorna NULL
-    }
-
-    // Dopo la copia, chiudi il file originale
-    fclose(originale);
-
-    // Restituisci il file della copia aperto con la modalità desiderata
-    return fileCopia;
-}
-
-FILE* copy_file_from_fp(FILE *originale, const char *nomeCopia, const char *modalitaCopia) {
-    if (!originale || !nomeCopia || !modalitaCopia) {
-        fprintf(stderr, "Parametri non validi.\n");
-        return NULL;
-    }
-    
-    // Verifica che il file sia leggibile (tipo aperto in "rb")
-    char testByte;
-    if (fread(&testByte, 1, 1, originale) != 1 && ferror(originale)) {
-        fprintf(stderr, "Errore: il file originale non è leggibile. Forse non è aperto in 'rb'?\n");
-        //clearerr(originale); // reset errori per sicurezza
-        return NULL;
-    }
-
-    // Vai all'inizio del file da copiare
-    fseek(originale, 0, SEEK_SET);
-
-    // Apri il file di destinazione in scrittura binaria
-    FILE *destFile = fopen(nomeCopia, "wb");
-    if (!destFile) {
-        perror("Errore creazione file copia");
-        return NULL;
-    }
-
-    // Copia contenuto
-    char buffer[BUFFER_SIZE];
-    size_t bytesRead;
-    while ((bytesRead = fread(buffer, 1, BUFFER_SIZE, originale)) > 0) {
-        fwrite(buffer, 1, bytesRead, destFile);
-    }
-
-    fclose(destFile);
-
-    // Riapri la copia con la modalità specificata
-    FILE *fileCopia = fopen(nomeCopia, modalitaCopia);
-    if (!fileCopia) {
-        perror("Errore apertura file copia");
-        return NULL;
-    }
-
-    return fileCopia;
-}
 
 FILE *validate_opened_file(FILE *file, bool test_read, bool test_write, bool test_flush, bool check_nonempty) {
     if (file == NULL) {

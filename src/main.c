@@ -6,14 +6,10 @@
 #include "include/parse_file.h"							
 #include "variables/check_var.h"						
 
-// TODO i file vanno copiati, poi vanno chiusi tutti		
-// TODO chiudere tutti i file
-
 
 int main(int argc, char *argv[]) {
     ProgramOptions options;								// Struct per mantenere gli argomenti in input
     Statistics statistics_data = {0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL};		// Struct per mantenere le statistiche
-    //FILE *p_content = NULL; 							// è buona pratica assegnare il valore NULL ad un puntatore dichiarato			
     
     // Parsing degli argomenti
     if (parse_arguments(argc, argv, &options) != 0) {
@@ -24,23 +20,23 @@ int main(int argc, char *argv[]) {
        
     char *filename_input = options.input_file;
     char *filename_output = options.output_file;
-    FILE *fd_output;
+    FILE *fp_output;
     statistics_data.num_line_file_input = get_line_count(filename_input);
 
     if (filename_output == NULL) {
-    	fd_output = stdout;
+    	fp_output = stdout;
     } else {
-    	fd_output = fopen(filename_output, "w+");
-    	if (validate_opened_file(fd_output, false, true, false, false) == NULL) {
-    		fprintf(stderr, "Validazione file fallita");
-    		cleanup_stat(&statistics_data);
-        	cleanup_options(&options);
-        	return 1;
-    	}
+    	fp_output = fopen(filename_output, "w+");
+        if (fp_output == NULL) {
+            fprintf(stderr, RED "Errore nell'apertura del file di output" RESET "\n");
+            cleanup_stat(&statistics_data);
+            cleanup_options(&options);
+            return 1;
+        }
     }
     
-    // a partire de filename_input legge i file e li processa simulando anche un include    
-    if (parse_file(filename_input, fd_output, &statistics_data) == 1) {
+    // Effettua il parsing del file di input
+    if (parse_file(filename_input, fp_output, &statistics_data) == 1) {
     	cleanup_stat(&statistics_data);
         cleanup_options(&options);
         return 1;

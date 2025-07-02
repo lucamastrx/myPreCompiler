@@ -2,7 +2,6 @@
 
 int comments_remover(char *line, int length, Statistics *statistics_data, int *in_multiline_comment, int *in_string) {
 
-
     int comment_line = 0;
 
     for (int i = 0; i < length; i++) {

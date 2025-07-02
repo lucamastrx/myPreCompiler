@@ -7,7 +7,7 @@
 //#include "hello_world_1.c"
 
 #include "test1.h"
-#include "test2.h" // file non esistente, stampa tra le righe di output errore, 
+// #include "test2.h" // file non esistente, stampa tra le righe di output errore, 
 					// forse dovrebbe metterlo in stderr o interrompere esecuzione
 #include "test3.h" // se include file vuoto, stampa che è vuoto tra righe output, 
 					// non penso dovrebbe stampare errori semplicemente non da niente in output

@@ -10,7 +10,8 @@ void errors_add(Statistics *statistics_data, int line, const char *filename){
     new->name = SAFEMALLOC(strlen(filename)+1);
     
     // copia nel nuovo errore i riferimenti di filename e riga
-    strcpy(new->name, filename);
+    strncpy(new->name, filename, strlen(filename)+1);
+    new->name[strlen(filename)] = '\0'; // assicura che la stringa sia terminata correttamente
     new->line = line;
     new->e = NULL;
 
@@ -37,7 +38,8 @@ void files_info_add(Statistics *statistics_data, const char *filename, size_t si
     
     int num_line = get_line_count(filename);
     // copia nel nuovo errore i riferimenti di filename e riga
-    strcpy(new->name, filename);
+    strncpy(new->name, filename, strlen(filename)+1);
+    new->name[strlen(filename)] = '\0'; // assicura che la stringa sia terminata correttamente
 
     if (size <= 0) {
         num_line = 0; // se la dimensione è zero, non ha senso avere righe

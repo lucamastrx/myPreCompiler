@@ -23,7 +23,7 @@ int find_lf(char * line) {
 }
 
 // Elabora una riga e restituissce il numero di riga successivo
-int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *fd, Statistics *statistics_data){
+int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *fp, Statistics *statistics_data){
     
     static known_types kt = {0}; // struttura che contiene le regular expression utilizzate per il controllo variabili
     struct stat st;
@@ -31,8 +31,8 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     regmatch_t matches[2];
     // regcomp(&include, INCLUDE_RE, REG_EXTENDED);
     if (regcomp(&include, INCLUDE_RE, REG_EXTENDED) != 0) {
-        fprintf(stderr, "Errore nella compilazione della regex INCLUDE_RE\n");
-        exit(1);
+        fprintf(stderr, RED "Errore nella compilazione della regex INCLUDE_RE" RESET "\n");
+        return -1;
     }
 
     
@@ -56,49 +56,74 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 		strncpy(gruppo1, line + match.rm_so, len);
 		gruppo1[len] = '\0';
 
+        
+        
+
 		// ottieni la directory del file corrente
 		char *filename_copy = strdup(filename);  // dirname modifica la stringa
         if (!filename_copy) {
-            fprintf(stderr, "Errore di allocazione strdup\n");
+            fprintf(stderr, RED "Errore di allocazione strdup" RESET "\n");
             free(line);
-            exit(1);
+            regfree(&include);
+            return -1;
         }
 
 		char *dir = dirname(filename_copy);
-
+        if (!dir) {
+            fprintf(stderr, RED "Errore nella dirname" RESET "\n");
+            free(filename_copy);
+            free(line);
+            regfree(&include);
+            return -1;
+        }
+        
 		// costruisci percorso completo
 		char nuovofile[PATH_MAX];
-		snprintf(nuovofile, sizeof(nuovofile)+1, "%s/%s", dir, gruppo1);
+		int written = snprintf(nuovofile, sizeof(nuovofile)+1, "%s/%s", dir, gruppo1);
+        if (written < 0 || written >= sizeof(nuovofile)) {
+            fprintf(stderr, RED "Errore nella costruzione del percorso del file incluso: %s/%s" RESET "\n", dir, gruppo1);
+            free(line);
+            regfree(&include);
+            free(filename_copy);
+            return -1;
+        }
 
         statistics_data->num_included_files+= 1;
 
-        stat(nuovofile, &st);
+        if (stat(nuovofile, &st) != 0) {
+            perror(RED "Errore nella stat");
+            fprintf(stderr, "Errore durante l'inclusione del file: %s" RESET "\n", nuovofile);
+            free(line);
+            regfree(&include);
+            free(filename_copy);
+            return -1;
+        }
         size_t size = st.st_size;
 		
         // ricorsione sul file incluso
-		int err = parse_file(nuovofile, fd, statistics_data);
+		int err = parse_file(nuovofile, fp, statistics_data);
         if (err == 1) {
-            fprintf(stderr, "Errore durante l'inclusione del file: %s\n", nuovofile);
-            free(filename_copy); // libera la copia
-            free(line); // libera la linea
-            exit(1); // ritorna l'errore
+            fprintf(stderr, RED "Errore durante l'inclusione del file: %s" RESET "\n", nuovofile);
+            free(line);
+            regfree(&include);
+            free(filename_copy);
+            return -1; // ritorna l'errore
         }
 
 
         files_info_add(statistics_data, nuovofile, size);
-
-		free(filename_copy); // libera la copia
-        line_num++;
+        free(line);
+        regfree(&include);
+        free(filename_copy);
+		line_num++;
         return line_num;
 	}
-    
-
     
     // compila ed eventualmente aggiunge nuovi types alla struttura kt
     compile_types(&kt);
     eventually_add_type(&kt, buffer, statistics_data, line_num, filename);
 
-    statistics_data->size_output += fprintf(fd, "%.*s\n", lf_pos, buffer);
+    statistics_data->size_output += fprintf(fp, "%.*s\n", lf_pos, buffer);
     // statistics_data->num_line_file_input = line_num;
     statistics_data->num_line_file_output += 1;
     
@@ -112,12 +137,11 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 }
 
 // FUNZIONE PRINCIPALE: legge e processa un file riga per riga
-int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
+int parse_file(char *filename, FILE *fp_out, Statistics *statistics_data) {
 	// Apre il file in modalità lettura
-    FILE * fd = fopen(filename, "r");
-    if (!fd) {
-    	fprintf(stderr, "Errore apertura file: %s: ", filename);
-    	perror("");
+    FILE * fp = fopen(filename, "r");
+    if (fp == NULL) {
+    	fprintf(stderr, RED "Errore apertura file: %s"RESET"\n", filename);
     	return 1;
 	}
 		
@@ -130,8 +154,9 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     
     // Ottiene la dimensione del file usando stat
     if (stat(filename, &st) != 0) {
-        perror("Errore nella stat");
-        fclose(fd);
+        perror(RED "Errore nella stat");
+        fprintf(stderr, "File: %s" RESET "\n", filename);
+        fclose(fp);
         return 1;
     }
     size_t size = st.st_size;
@@ -142,11 +167,10 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     
     // Legge tutto il contenuto del file nel buffer
     // fread restituisce il numero di byte effettivamente letti
-    size_t num_read = fread(buffer, 1, size, fd);
-    if (num_read < size && ferror(fd)) {
-        fprintf(stderr, "Errore nella lettura del file: %s: ", filename);
-        perror("");
-        fclose(fd);
+    size_t num_read = fread(buffer, 1, size, fp);
+    if (num_read < size && ferror(fp)) {
+        fprintf(stderr, RED "Errore nella lettura del file: %s " RESET "\n", filename);
+        fclose(fp);
         free(buffer);
         return 1;
     }
@@ -168,7 +192,14 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
         while ((lf_pos + offset) >= 0 && (lf_pos + offset) < num_read) {
             // Elabora la riga trovata: passa filename, numero di riga, posizione del \n, 
             //      puntatore a inizio riga, file descriptor del file di output, struttura per la statistica
-            line_num = process_line(filename, line_num, lf_pos, buffer + offset, fdout, statistics_data); 
+            long int prev_line_num = line_num;
+            line_num = process_line(filename, line_num, lf_pos, buffer + offset, fp_out, statistics_data); 
+            if (line_num < 0) {
+                fprintf(stderr, RED "**Errore durante l'elaborazione della riga %ld del file: %s" RESET "\n", prev_line_num, filename);
+                fclose(fp);
+                free(buffer);
+                return 1;
+            }
             // Avanza nel buffer, andando alla riga successiva
             offset += lf_pos + 1;
             
@@ -177,20 +208,40 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
             
             // Se non c'è più '\n', elabora l'ultima parte rimasta
             if (lf_pos < 0) {
-                line_num = process_line(filename, line_num, size, buffer + offset, fdout, statistics_data);
-                fclose(fd);      // Chiude il file
+                prev_line_num = line_num;
+                line_num = process_line(filename, line_num, size, buffer + offset, fp_out, statistics_data);
+                if (line_num < 0) {
+                    fprintf(stderr, RED "Errore durante l'elaborazione della riga %ld del file: %s" RESET "\n", prev_line_num, filename);
+                    fclose(fp);
+                    free(buffer);
+                    return 1;
+                }
+                fclose(fp);
                 free(buffer);
-                return 0;          // Esce dalla funzione
+                return 0;
             }
             statistics_data->size_input = size;
+        }
+
+        // il file ha una sola riga, senza '\n' finale
+        if (lf_pos < 0) {
+            line_num = process_line(filename, line_num, size, buffer + offset, fp_out, statistics_data);
+            if (line_num < 0) {
+                fprintf(stderr, RED "Errore durante l'elaborazione della riga 1 del file: %s" RESET "\n", filename);
+                fclose(fp);
+                free(buffer);
+                return 1;
+            }
+            fclose(fp);
+            free(buffer);
+            return 0;
         }
         
     }
     free(buffer);
     // Chiude il file
-    if (fclose(fd) != 0) {
-    	fprintf(stderr, "Errore chiusura file: %s: ", filename);
-    	perror("");
+    if (fclose(fp) != 0) {
+    	fprintf(stderr, RED "Errore chiusura file: %s" RESET "\n", filename);
     	return 1;
 	}
       
