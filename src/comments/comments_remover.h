@@ -19,4 +19,4 @@
 int comments_remover(char *line, int length, Statistics *stats, int *in_multiline_comment, int *in_string);
 
 
-#endif // COMMENTS_REMOVER_H
+#endif

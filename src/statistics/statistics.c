@@ -1,5 +1,4 @@
 #include "statistics.h"
-#include "../utils/file_utils.h"
 
 // funzione per aggiungere un errore alla lista
 void errors_add(Statistics *statistics_data, int line, const char *filename){

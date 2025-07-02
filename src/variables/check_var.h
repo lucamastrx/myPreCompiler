@@ -1,6 +1,13 @@
 #ifndef CHECK_VAR_H
 #define CHECK_VAR_H
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <regex.h>
+#include <errno.h>
+#include <ctype.h>
+#include <sys/stat.h>
 #include "../statistics/statistics.h"
 #include "../utils/file_utils.h"
 
@@ -9,6 +16,28 @@
 #define TYPEDEF_RE "^[ \\t]*typedef"
 #define TYPEDEF_STRUCT_RE "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*(.*[^\\ ])\\s*;"
 #define STRUCT_RE "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*;"
+
+// tutte le possibili keywords da 
+// https://learn.microsoft.com/it-it/cpp/c-language/c-keywords?view=msvc-170
+#define C_KEYWORDS "^(auto|break|case|char|const|continue"\
+                    "|default|do|double|else|enum"\
+                    "|extern|float|for|goto|if|inline|int"\
+                    "|long|register|restrict|return"\
+                    "|short|signed|sizeof|static|struct"\
+                    "|switch|typedef|typeof|typeof_unqual"\
+                    "|union|unsigned|void|volatile|while"\
+                    "|_Alignas|_Alignof|_Atomic|_Bool"\
+                    "|_Complex|_Generic|_Imaginary|_Noreturn"\
+                    "|_Static_assert|_Thread_local)$"
+
+#define V_OK 0
+#define V_ERROR_SPACE -1
+#define V_ERROR_NOTALNUM -2
+#define V_ERROR_KEYWORD_USED -3
+#define V_ERROR_START_WITH_DIGIT -4
+
+#define V_IS_TYPEDEF 1
+#define V_IS_STRUCT 2
 
 /** 
  *  @brief struttura contenente tutte le regular expression utilizzate 

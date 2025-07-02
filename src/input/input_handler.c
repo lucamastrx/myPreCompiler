@@ -1,6 +1,3 @@
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
 #include "input_handler.h"
 
 int parse_arguments(int argc, char *argv[], ProgramOptions *options) {

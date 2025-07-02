@@ -1,6 +1,10 @@
 #ifndef INPUT_HANDLER_H
 #define INPUT_HANDLER_H
 
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
 typedef struct {
     char *input_file;    // Nome file di input (obbligatorio)
     char *output_file;   // Nome file di output (NULL per stdout)

@@ -1,33 +1,9 @@
-/**
- * @brief Crea una nuova stringa aggiungendo il suffisso "_copy" al nome dato.
- *
- * Questa funzione riceve una stringa (tipicamente un nome di file) e
- * restituisce una nuova stringa contenente lo stesso contenuto con il suffisso
- * "_copy" aggiunto alla fine. La memoria per la nuova stringa viene allocata 
- * dinamicamente, quindi è responsabilità del chiamante liberarla con free().
- *
- * Esempio:
- *   const char* nome = "documento.txt";
- *   char* nomeCopia = aggiungi_copy(nome);
- *   // nomeCopia ora contiene "documento.txt_copy"
- *   free(nomeCopia);
- *
- * @param nome La stringa originale a cui aggiungere il suffisso "_copy".
- *             Deve essere una stringa valida e terminata con '\0'.
- *
- * @return Un puntatore a una nuova stringa allocata dinamicamente con "_copy" aggiunto.
- *         Restituisce NULL in caso di errore di allocazione.
- */
-char* aggiungi_copy(const char* nome);
-
-/**
- * @brief Restituisce la dimensione in byte di un file già aperto.
- *
- * @param file Puntatore a FILE già aperto in modalità binaria ("rb" o simili).
- * @return Dimensione in byte del file, oppure (size_t)-1 in caso di errore.
- */
-size_t get_file_dim(FILE* file);
-
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>   // strerror
+#include <errno.h>
+#include <stdbool.h>
+#include <unistd.h>   // ftruncate, fileno  
 
 /**
  * @brief Copia il contenuto di un file originale in un nuovo file e chiude il file originale.
@@ -52,6 +28,22 @@ size_t get_file_dim(FILE* file);
  */
 FILE* copy_file_from_fp_and_close_original(FILE *originale, const char *nomeCopia, const char *modalitaCopia);
 
+FILE* copy_file_from_fp_and_close_original(FILE *originale, const char *nomeCopia, const char *modalitaCopia) {
+    // Usa la funzione esistente per copiare il file
+    FILE *fileCopia = copy_file_from_fp(originale, nomeCopia, modalitaCopia);
+    if (!fileCopia) {
+    	fclose(originale);
+        return NULL;  // Se la copia fallisce, ritorna NULL
+    }
+
+    // Dopo la copia, chiudi il file originale
+    fclose(originale);
+
+    // Restituisci il file della copia aperto con la modalità desiderata
+    return fileCopia;
+}
+
+
 
 /**
  * @brief Crea una copia di un file a partire da un FILE* già aperto.
@@ -71,9 +63,6 @@ FILE* copy_file_from_fp_and_close_original(FILE *originale, const char *nomeCopi
  *         Restituisce NULL in caso di errore.
  */
 FILE* copy_file_from_fp(FILE *originale, const char *nomeCopia, const char *modalitaCopia);
-
-
-
 
 FILE* copy_file_from_fp(FILE *originale, const char *nomeCopia, const char *modalitaCopia) {
     if (!originale || !nomeCopia || !modalitaCopia) {
@@ -119,21 +108,13 @@ FILE* copy_file_from_fp(FILE *originale, const char *nomeCopia, const char *moda
 }
 
 
-FILE* copy_file_from_fp_and_close_original(FILE *originale, const char *nomeCopia, const char *modalitaCopia) {
-    // Usa la funzione esistente per copiare il file
-    FILE *fileCopia = copy_file_from_fp(originale, nomeCopia, modalitaCopia);
-    if (!fileCopia) {
-    	fclose(originale);
-        return NULL;  // Se la copia fallisce, ritorna NULL
-    }
-
-    // Dopo la copia, chiudi il file originale
-    fclose(originale);
-
-    // Restituisci il file della copia aperto con la modalità desiderata
-    return fileCopia;
-}
-
+/**
+ * @brief Restituisce la dimensione in byte di un file già aperto.
+ *
+ * @param file Puntatore a FILE già aperto in modalità binaria ("rb" o simili).
+ * @return Dimensione in byte del file, oppure (size_t)-1 in caso di errore.
+ */
+size_t get_file_dim(FILE* file);
 
 size_t get_file_dim(FILE* file) {
     if (!file) {
@@ -159,6 +140,29 @@ size_t get_file_dim(FILE* file) {
 
     return (size_t)fine;
 }
+
+
+/**
+ * @brief Crea una nuova stringa aggiungendo il suffisso "_copy" al nome dato.
+ *
+ * Questa funzione riceve una stringa (tipicamente un nome di file) e
+ * restituisce una nuova stringa contenente lo stesso contenuto con il suffisso
+ * "_copy" aggiunto alla fine. La memoria per la nuova stringa viene allocata 
+ * dinamicamente, quindi è responsabilità del chiamante liberarla con free().
+ *
+ * Esempio:
+ *   const char* nome = "documento.txt";
+ *   char* nomeCopia = aggiungi_copy(nome);
+ *   // nomeCopia ora contiene "documento.txt_copy"
+ *   free(nomeCopia);
+ *
+ * @param nome La stringa originale a cui aggiungere il suffisso "_copy".
+ *             Deve essere una stringa valida e terminata con '\0'.
+ *
+ * @return Un puntatore a una nuova stringa allocata dinamicamente con "_copy" aggiunto.
+ *         Restituisce NULL in caso di errore di allocazione.
+ */
+char* aggiungi_copy(const char* nome);
 
 char* aggiungi_copy(const char* nome) {
     const char* suffisso = "_copy";
@@ -214,18 +218,299 @@ bool validate_file(const char *filename, bool require_read, bool require_write, 
 
 
 
+/**
+ * @brief Verifica che un file già aperto sia correttamente leggibile, scrivibile o flushabile.
+ *
+ * Questa funzione esegue controlli sui seguenti aspetti:
+ *   - Lettura: legge un byte dal file (se EOF o errore, fallisce).
+ *   - Scrittura: scrive un byte temporaneo, poi lo rimuove (con ftruncate).
+ *   - Flush: forza il flush del buffer associato al file per assicurarsi che non ci siano errori.
+ * 	 - Contenuto: controlla se la posizione dell'ultimo carattere.
+ *
+ * @param file FILE* già aperto (non deve essere NULL)
+ * @param test_read Se true, controlla che sia possibile leggere dal file.
+ * @param test_write Se true, verifica la possibilità di scrivere e poi annulla la modifica.
+ * @param test_flush Se true, forza un fflush e controlla eventuali errori.
+ * @param check_nonempty Se true, controlla che il file non sia vuoto.
+ *
+ * @return Il puntatore FILE* originale se tutti i test passano; NULL in caso di errore (messaggi su stderr).
+ *
+ * @example
+ *	FILE *f = fopen("test.txt", "rb+");
+ *	FILE *validated = validate_opened_file(f, true, true, false);
+ *	if (!validated) {
+ *		// Gestisci errore (es: ritorna o esci)
+ *		return 1;
+ *	}
+ *
+ *	// Usa `validated` normalmente
+ */
+FILE *validate_opened_file(FILE *file, bool test_read, bool test_write, bool test_flush, bool check_nonempty);
 
-
-
-
-
-
-
-nel main
-
-// Verifica che il file in input esista e sia leggibile, scrivibile, non vuoto			
-    if (!validate_file(options.input_file, true, true, true)) {
-    	fprintf(stderr, "Validazione file fallita\n");
-    	cleanup_options(&options);
-        return 1;
+FILE *validate_opened_file(FILE *file, bool test_read, bool test_write, bool test_flush, bool check_nonempty) {
+    if (file == NULL) {
+        fprintf(stderr, "Errore: file NULL fornito a validate_opened_file\n");
+        return NULL;
     }
+
+    // Controllo se il file è vuoto (solo se richiesto)
+    if (check_nonempty) {
+        long pos = ftell(file);
+        if (pos == -1L) {
+            perror("Errore nel salvataggio della posizione file");
+            fclose(file);
+            return NULL;
+        }
+
+        // Leggi il primo byte per verificare se il file è vuoto
+        int c = fgetc(file);
+        if (c == EOF) {
+            if (ferror(file)) {
+                perror("Errore durante la lettura del file (file corrotto)");
+            } else {
+                fprintf(stderr, "Errore: il file è vuoto\n");
+            }
+            fclose(file);
+            return NULL;
+        }
+
+        // Ripristina la posizione del file
+        if (fseek(file, pos, SEEK_SET) != 0) {
+            perror("Errore nel ripristino della posizione del file");
+            fclose(file);
+            return NULL;
+        }
+    }
+
+    // Test di lettura: legge un byte e lo rimette (se possibile)
+    if (test_read) {
+        int c = fgetc(file);
+        if (c == EOF) {
+            if (ferror(file)) {
+                perror("Errore durante la lettura del file");
+            } else if (feof(file)) {
+                fprintf(stderr, "Attenzione: file vuoto o EOF\n");
+            }
+            fclose(file);
+            return NULL;
+        } else {
+            ungetc(c, file);  // Rimette il byte nel buffer
+        }
+    }
+
+    // Test di scrittura: scrive un byte, poi annulla la modifica
+    if (test_write) {
+        long pos = ftell(file);
+        if (pos == -1L) {
+            perror("Errore nel salvataggio della posizione file");
+            fclose(file);
+            return NULL;
+        }
+
+        if (fputc(0, file) == EOF) {
+            perror("Errore durante la scrittura di test");
+            fclose(file);
+            return NULL;
+        }
+
+        if (fflush(file) == EOF) {
+            perror("Errore durante il flush dopo la scrittura");
+            fclose(file);
+            return NULL;
+        }
+
+        if (ftruncate(fileno(file), pos) != 0) {
+            perror("Errore durante il ripristino del file dopo scrittura di test");
+            fclose(file);
+            return NULL;
+        }
+
+        if (fseek(file, pos, SEEK_SET) != 0) {
+            perror("Errore nel riposizionamento dopo la scrittura di test");
+            fclose(file);
+            return NULL;
+        }
+    }
+
+    // Flush finale se richiesto
+    if (test_flush) {
+        if (fflush(file) == EOF) {
+            perror("Errore durante il flush del file");
+            fclose(file);
+            return NULL;
+        }
+    }
+
+    return file; // tutto ok
+}
+
+
+
+
+/**
+ * @brief Restituisce una nuova stringa ottenuta aggiungendo "_copy" alla fine della stringa originale.
+ *
+ * La funzione utilizza un insieme di buffer statici interni per evitare l'uso di allocazione dinamica.
+ * Ogni chiamata alla funzione restituisce un puntatore a una stringa memorizzata in un buffer interno,
+ * che verrà riutilizzato ciclicamente dopo MAX_COPIE chiamate.
+ *
+ * @param nome La stringa di partenza a cui aggiungere il suffisso "_copy".
+ *
+ * @return Puntatore a una stringa statica contenente il risultato, oppure NULL se la lunghezza totale
+ *         supera MAX_LUNGHEZZA caratteri.
+ *
+ * @note Non è necessario (né possibile) liberare la memoria restituita.
+ *       Tuttavia, il contenuto sarà sovrascritto dopo MAX_COPIE chiamate alla funzione.
+ *       Se si desidera conservare il risultato, copiarlo in un buffer proprio.
+ *
+ * @example
+ *     const char* copia = aggiungi_copy("file.txt");
+ *     printf("%s\n", copia); // Output: file.txt_copy
+ */
+const char* aggiungi_copy(const char* nome);
+
+// Restituisce una nuova stringa con "_copy", da un buffer interno statico
+const char* aggiungi_copy(const char* nome) {
+    static char buffer[MAX_COPIE][MAX_LUNGHEZZA];
+    static int indice = 0;
+
+    const char* suffisso = "_copy";
+
+    // Calcola posizione del buffer da usare (ciclicamente)
+    int posizione = indice % MAX_COPIE;
+    indice++;
+
+    // Controlla che ci stia tutto
+    if (strlen(nome) + strlen(suffisso) + 1 > MAX_LUNGHEZZA) {
+        return NULL;
+    }
+
+    strcpy(buffer[posizione], nome);
+    strcat(buffer[posizione], suffisso);
+
+    return buffer[posizione];
+}
+
+
+
+/**
+ * @brief Restituisce una nuova stringa con il suffisso "_copy" rimosso, se presente.
+ *
+ * Utilizza un set di buffer statici ciclici per evitare allocazione dinamica.
+ * Ogni chiamata restituisce un puntatore a un buffer interno che verrà riutilizzato dopo MAX_COPIE chiamate.
+ *
+ * @param nome_con_copy La stringa da elaborare.
+ * @return Puntatore a una stringa senza "_copy", oppure NULL se la lunghezza è eccessiva.
+ *
+ * @note Il risultato va copiato se deve essere conservato a lungo.
+ */
+const char* rimuovi_copy(const char* nome_con_copy);
+
+// Restituisce una nuova stringa senza "_copy", da un buffer interno statico
+const char* rimuovi_copy(const char* nome_con_copy) {
+    static char buffer[MAX_COPIE][MAX_LUNGHEZZA];
+    static int indice = 0;
+
+    const char* suffisso = "_copy";
+    size_t len = strlen(nome_con_copy);
+    size_t suff_len = strlen(suffisso);
+
+    int posizione = indice % MAX_COPIE;
+    indice++;
+
+    if (len >= suff_len && strcmp(nome_con_copy + len - suff_len, suffisso) == 0) {
+        // Rimuove "_copy"
+        if (len - suff_len >= MAX_LUNGHEZZA) {
+            return NULL;
+        }
+        strncpy(buffer[posizione], nome_con_copy, len - suff_len);
+        buffer[posizione][len - suff_len] = '\0';
+    } else {
+        // Copia intera stringa
+        if (len + 1 > MAX_LUNGHEZZA) {
+            return NULL;
+        }
+        strcpy(buffer[posizione], nome_con_copy);
+    }
+
+    return buffer[posizione];
+}
+
+// ------------------------------------------------------------------------------------------------------------- //
+/*
+static bool file_exists(const char *filename) {
+    if (filename == NULL || filename[0] == '\0') {
+        fprintf(stderr, "Errore: nome file non valido\n");
+        return false;
+    }
+
+    FILE *file = fopen(filename, "r");
+    if (!file) {
+        perror("Errore apertura file (verifica esistenza)");
+        return false;
+    }
+
+    fclose(file);
+    return true;
+}
+
+static bool file_is_nonempty(const char *filename) {
+    FILE *file = fopen(filename, "r");
+    if (!file) {
+        perror("Errore apertura file per verifica non-vuoto");
+        return false;
+    }
+
+    int c = fgetc(file);
+    fclose(file);
+    return c != EOF;
+}
+
+static bool file_is_writable(const char *filename) {
+    FILE *file = fopen(filename, "a");
+    if (!file) {
+        perror("Errore apertura file per scrittura");
+        return false;
+    }
+
+    if (fputc('\0', file) == EOF) {
+        perror("Errore scrittura su file");
+        fclose(file);
+        return false;
+    }
+
+    // Non lasciamo il file modificato
+    fflush(file);
+    fseek(file, -1, SEEK_END);
+    ftruncate(fileno(file), ftell(file));
+
+    fclose(file);
+    return true;
+}
+
+bool validate_file(const char *filename, bool require_read, bool require_write, bool require_nonempty) {
+    if (!file_exists(filename)) return false;
+
+    if (require_read) {
+        FILE *file = fopen(filename, "r");
+        if (!file) {
+            perror("Errore apertura file per lettura");
+            return false;
+        }
+        fclose(file);
+    }
+
+    if (require_write) {
+        if (!file_is_writable(filename)) return false;
+    }
+
+    if (require_nonempty) {
+        if (!file_is_nonempty(filename)) {
+            fprintf(stderr, "Errore: file vuoto\n");
+            return false;
+        }
+    }
+
+    return true;
+}
+*/
