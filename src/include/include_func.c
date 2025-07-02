@@ -1,4 +1,4 @@
-#include "parse_file.h"
+#include "include_func.h"
 #include "../utils/file_utils.h"
 
 
@@ -97,7 +97,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
         size_t size = st.st_size;
 		
         // ricorsione sul file incluso
-		int err = parse_file(nuovofile, fp, statistics_data);
+		int err = include_func(nuovofile, fp, statistics_data);
         if (err == 1) {
             fprintf(stderr, RED "Errore durante l'inclusione del file: %s" RESET "\n", nuovofile);
             free(line);
@@ -133,7 +133,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 }
 
 // FUNZIONE PRINCIPALE: legge e processa un file riga per riga
-int parse_file(char *filename, FILE *fp_out, Statistics *statistics_data) {
+int include_func(char *filename, FILE *fp_out, Statistics *statistics_data) {
 	// Apre il file in modalità lettura
     FILE * fp = fopen(filename, "r");
     if (fp == NULL) {

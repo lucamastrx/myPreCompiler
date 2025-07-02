@@ -1,8 +1,8 @@
 #include <regex.h>
 #include <libgen.h>		// dirname(fileName) -> la directory del file 
 
-#ifndef PARSE_FILE_H
-#define PARSE_FILE_H
+#ifndef INCLUDE_FUNC_H
+#define INCLUDE_FUNC_H
 
 #include "../variables/check_var.h"
 #include "../statistics/statistics.h"
@@ -23,6 +23,6 @@
  *
  *  @return 1 se ci sono errori, 0 altrimenti.
  */
-int parse_file(char *filename, FILE *fdout, Statistics *statistics_data);
+int include_func(char *filename, FILE *fdout, Statistics *statistics_data);
 
 #endif
