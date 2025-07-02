@@ -45,9 +45,12 @@ size_t get_file_dim(FILE* file) {
 
 int get_line_count(const char* filename) {
     FILE *fd = fopen(filename, "r");
-    if (validate_opened_file(fd, true, false, false, false) == NULL) {
-        return -1;
+    if (!fd) {
+        return 1;
     }
+    /* if (validate_opened_file(fd, true, false, false, false) == NULL) {
+        return -1;
+    } */
     
     int righe = 0;
     int ch;

@@ -29,7 +29,12 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     struct stat st;
     static regex_t include;
     regmatch_t matches[2];
-    regcomp(&include, INCLUDE_RE, REG_EXTENDED);
+    // regcomp(&include, INCLUDE_RE, REG_EXTENDED);
+    if (regcomp(&include, INCLUDE_RE, REG_EXTENDED) != 0) {
+        fprintf(stderr, "Errore nella compilazione della regex INCLUDE_RE\n");
+        exit(1);
+    }
+
     
     char *line = SAFEMALLOC(lf_pos + 1);
     
@@ -53,6 +58,12 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 
 		// ottieni la directory del file corrente
 		char *filename_copy = strdup(filename);  // dirname modifica la stringa
+        if (!filename_copy) {
+            fprintf(stderr, "Errore di allocazione strdup\n");
+            free(line);
+            exit(1);
+        }
+
 		char *dir = dirname(filename_copy);
 
 		// costruisci percorso completo
@@ -60,16 +71,24 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 		snprintf(nuovofile, sizeof(nuovofile)+1, "%s/%s", dir, gruppo1);
 
         statistics_data->num_included_files+= 1;
-		// ricorsione sul file incluso
-		parse_file(nuovofile, fd, statistics_data);
 
         stat(nuovofile, &st);
         size_t size = st.st_size;
+		
+        // ricorsione sul file incluso
+		int err = parse_file(nuovofile, fd, statistics_data);
+        if (err == 1) {
+            fprintf(stderr, "Errore durante l'inclusione del file: %s\n", nuovofile);
+            free(filename_copy); // libera la copia
+            free(line); // libera la linea
+            exit(1); // ritorna l'errore
+        }
+
 
         files_info_add(statistics_data, nuovofile, size);
 
 		free(filename_copy); // libera la copia
-		line_num++;
+        line_num++;
         return line_num;
 	}
     
@@ -85,6 +104,8 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     
     // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica
     find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num);
+    free(line);
+
     line_num++; // metterlo nel return non ha effetto
     
     return line_num;
@@ -94,7 +115,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
 	// Apre il file in modalità lettura
     FILE * fd = fopen(filename, "r");
-    if (validate_opened_file(fd, true, false, false, false) == NULL) {
+    if (!fd) {
     	fprintf(stderr, "Errore apertura file: %s: ", filename);
     	perror("");
     	return 1;
@@ -108,8 +129,13 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     long int offset, line_num;
     
     // Ottiene la dimensione del file usando stat
-    stat(filename, &st);
+    if (stat(filename, &st) != 0) {
+        perror("Errore nella stat");
+        fclose(fd);
+        return 1;
+    }
     size_t size = st.st_size;
+
 
     // Alloca un buffer in memoria della stessa dimensione del file (+1 per il terminatore \0)
     char *buffer = SAFEMALLOC(size + 1);
@@ -117,6 +143,13 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
     // Legge tutto il contenuto del file nel buffer
     // fread restituisce il numero di byte effettivamente letti
     size_t num_read = fread(buffer, 1, size, fd);
+    if (num_read < size && ferror(fd)) {
+        fprintf(stderr, "Errore nella lettura del file: %s: ", filename);
+        perror("");
+        fclose(fd);
+        free(buffer);
+        return 1;
+    }
     
     // Per sicurezza, aggiunge il terminatore di stringa \0
     buffer[num_read] = '\0';
@@ -146,13 +179,14 @@ int parse_file(char *filename, FILE *fdout, Statistics *statistics_data) {
             if (lf_pos < 0) {
                 line_num = process_line(filename, line_num, size, buffer + offset, fdout, statistics_data);
                 fclose(fd);      // Chiude il file
+                free(buffer);
                 return 0;          // Esce dalla funzione
             }
             statistics_data->size_input = size;
         }
         
     }
-
+    free(buffer);
     // Chiude il file
     if (fclose(fd) != 0) {
     	fprintf(stderr, "Errore chiusura file: %s: ", filename);
