@@ -11,7 +11,7 @@
 #define BOLD    "\x1b[1m"
 #define RESET   "\x1b[0m"
 
-/*  @brief è la struttura contenente i riferimenti a una variabile errata
+/**  @brief è la struttura contenente i riferimenti a una variabile errata
 */
 typedef struct _errors {
     char *name;         // nome file
@@ -19,7 +19,7 @@ typedef struct _errors {
     struct _errors *e;  // puntatore al prossimo errore
 } Errors;
 
-/*  @brief è la struttura contenente i riferimenti a un file incluso e le sue informazioni
+/**  @brief è la struttura contenente i riferimenti a un file incluso e le sue informazioni
 */
 typedef struct _fileinfo {
     char *name;
@@ -28,7 +28,7 @@ typedef struct _fileinfo {
     struct _fileinfo *fi;
 } Fileinfo;
 
-/*  @brief è la struttura contenente la statistica di tutte le variabili esaminate 
+/**  @brief è la struttura contenente la statistica di tutte le variabili esaminate 
  *  e i riferimenti agli eventuali errori
  */
 typedef struct {
@@ -44,7 +44,7 @@ typedef struct {
     Fileinfo *files_info;
 } Statistics;
 
-/*  @brief Aggiunge un errore per il file `filename` e riga `line` alla struttura `statistics_data`
+/** @brief Aggiunge un errore per il file `filename` e riga `line` alla struttura `statistics_data`
  *  @param statistics_data è la struttura che contiene la statistica sui file esaminati, 
  *          con il totale delle variabili esaminate e il totale di quelle sbagliate
  *  @param line è il numero di riga dove si è presentato l'errore
@@ -52,23 +52,23 @@ typedef struct {
  */
 void errors_add(Statistics *statistics_data, int line, const char *filename);
 
-/* @brief Aggiunge un elemento a `files_info` per il file incluso `filneme`, 
- * il suo numero di righe `num_line` e la dimesione `size`
- * @param statistics_data è la struttura che contiene la statistica sui file esaminati, 
- *          con il totale delle variabili esaminate e il totale di quelle sbagliate
- * @param filename è il nome del file incluso
- * @param num_line è il numero di righe del file incluso
- * @param size è la dimensione del file incluso
+/** @brief Aggiunge un elemento a `files_info` per il file incluso `filneme`, 
+ *  il suo numero di righe `num_line` e la dimesione `size`
+ *  @param statistics_data è la struttura che contiene la statistica sui file esaminati, 
+ *           con il totale delle variabili esaminate e il totale di quelle sbagliate
+ *  @param filename è il nome del file incluso
+ *  @param num_line è il numero di righe del file incluso
+ *  @param size è la dimensione del file incluso
  */
  void files_info_add(Statistics *statistics_data, const char *filename, size_t size);
 
-/*  @brief stampa su stderr la statistica (`statistics_data`) delle varibili contenute nei file esaminati
+/** @brief stampa su stderr la statistica (`statistics_data`) delle varibili contenute nei file esaminati
  *  @param statistics_data 
  */
  void statistics_print(Statistics *statistics_data);
 
 
-/*  @brief Libera la memoria allocata nella struttura ProgramOptions
+/** @brief Libera la memoria allocata nella struttura ProgramOptions
  *  e azzera i puntatori per evitare dangling pointer.
  *  @param statistics_data punstatore alla struttura da pulire
  */

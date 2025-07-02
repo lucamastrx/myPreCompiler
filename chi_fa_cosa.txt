@@ -1,9 +1,0 @@
-
-// input 			- luca
-// include			- luca
-// commenti			- alain
-// variabili		- chiara
-// file di output	- chiara
-// statistiche		- ognuno fa le sue
-
-
