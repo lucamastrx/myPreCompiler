@@ -13,7 +13,7 @@
 //"^#include\s"([^"]+)""
 #define PATH_MAX 4096
 
-#define mipiaccionolenonne
+
 /*  @brief Effettua il pasrsing del file `filename` controllando le variabili 
  *  @param filename è il nome del file da controllare
  *  @param fdout è il file descriptor del file di output
