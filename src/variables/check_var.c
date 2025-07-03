@@ -10,14 +10,13 @@
  * 4. la prima lettera non è un numero
  * se si ritorna V_OK
  * altrimenti V_ERROR_...*/
-int var_valid(char *var_name, Statistics *statistics_data) {
+int var_valid(char *var_name, Statistics *statistics_data, int add_error) {
     static int compiled = 0;
     static regex_t spaces;
     static regex_t word;
     static regex_t keyword;
     size_t max_num_regex_groups = 10; // massimo numero di gruppi nelle re
     regmatch_t re_groups[max_num_regex_groups]; // contiene i matched groups
-
     //se non sono state ancora compilate, compila le necessarie regular expression
     if (compiled == 0) {
         compiled = 1;
@@ -30,30 +29,29 @@ int var_valid(char *var_name, Statistics *statistics_data) {
     statistics_data->totals++;
     
     // se contiene spazi
-    if (!regexec(&spaces, var_name, max_num_regex_groups, re_groups, 0)) {
+    if (!regexec(&spaces, var_name, max_num_regex_groups, re_groups, 0) && add_error == 0) {
         statistics_data->total_errors++;
         return V_ERROR_SPACE;
     }
 
     // sex contiene caratteri non validi
-    if (regexec(&word, var_name, max_num_regex_groups, re_groups, 0)) {
+    if (regexec(&word, var_name, max_num_regex_groups, re_groups, 0) && add_error == 0) {
         statistics_data->total_errors++;
         return V_ERROR_NOTALNUM;
     }
 
     // se è una keyword
-    if (!regexec(&keyword, var_name, max_num_regex_groups, re_groups, 0)) {
+    if (!regexec(&keyword, var_name, max_num_regex_groups, re_groups, 0) && add_error == 0) {
         statistics_data->total_errors++;
         return V_ERROR_KEYWORD_USED;
     }
 
     // se il primo carattere è un numero
-    if (isdigit(var_name[0])){
+    if (isdigit(var_name[0]) && add_error == 0){
         statistics_data->total_errors++;
         return V_ERROR_START_WITH_DIGIT;
     }
-
-    // altrimenti è valida
+    // se ad_error
     return V_OK;
 
 }
@@ -61,7 +59,7 @@ int var_valid(char *var_name, Statistics *statistics_data) {
 /* Prende in input una riga di codice e cerca al suo interno una variabile
  * se la trova la passa a var_valid 
  */
-void find_var(known_types *kt, char *line, int line_lenght, Statistics *statistics_data, char *filename, int line_num) {
+void find_var(known_types *kt, char *line, int line_lenght, Statistics *statistics_data, char *filename, int line_num, int add_error) {
     int end_with_a_semicolon;
     size_t max_num_regex_groups = 10;
     regmatch_t re_groups[max_num_regex_groups];
@@ -104,9 +102,9 @@ void find_var(known_types *kt, char *line, int line_lenght, Statistics *statisti
                         char var_name[strlen(source) + 1];
                         strcpy(var_name, source);
                         var_name[re_groups[g].rm_eo] = 0;
-                        if (var_valid(var_name + re_groups[g].rm_so, statistics_data) != V_OK) {
+                        if (var_valid(var_name + re_groups[g].rm_so, statistics_data, add_error) != V_OK) {
                             // se non è valida aggiunge l'errore
-                            errors_add(statistics_data, line_num, filename);
+                            errors_add(statistics_data, line_num, filename, var_name + re_groups[g].rm_so);
                         }
                     }
                 }
@@ -164,7 +162,7 @@ void update_types(known_types *kt, char *new_types) {
     free(complete);
 }
 
-void add_type(int g, regmatch_t *re_groups, char *buffer, known_types *kt, Statistics *statistics_data, int line_num, char *filename) {
+void add_type(int g, regmatch_t *re_groups, char *buffer, known_types *kt, Statistics *statistics_data, int line_num, char *filename, int add_error) {
     char *new_types;
     char var_name[re_groups[g].rm_eo - re_groups[g].rm_so + 1];
     
@@ -175,22 +173,24 @@ void add_type(int g, regmatch_t *re_groups, char *buffer, known_types *kt, Stati
     strcat(new_types, kt->types);
     strcat(new_types, "|");
     strcat(new_types, var_name);
-    update_types(kt, new_types);
-    if (var_valid(new_types, statistics_data) != V_OK) {
+    if (var_valid(var_name, statistics_data, add_error) != V_OK) {
         // se non è valida aggiunge l'errore
-        errors_add(statistics_data, line_num, filename);
+        errors_add(statistics_data, line_num, filename, var_name);
+    } else {
+        update_types(kt, new_types);
     }
     // free(new_types);
     return;
 }
 
 // Aggiunge a kt gli eventuali typedef torvati e ricompila kt
-void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_data, int line_num, char *filename) {
+void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_data, int line_num, char *filename, int add_error) {
     size_t max_num_regex_groups = 10;
     regmatch_t re_groups[max_num_regex_groups];
     int is_typedef = 0;
     int is_struct = 0;
     int row_type = 0;
+    add_error = 1;
 
     if (!regexec(&kt->typedef_re, buffer, max_num_regex_groups, re_groups, 0)){
         is_typedef = V_IS_TYPEDEF;
@@ -206,21 +206,21 @@ void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_d
         if (regexec(&kt->typedef_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
             return;
         }
-        add_type(4, re_groups, buffer, kt, statistics_data, line_num, filename);
+        add_type(1, re_groups, buffer, kt, statistics_data, line_num, filename, add_error);
         break;
     case 2:
         if (regexec(&kt->struct_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
             return;
         }
-        add_type(2, re_groups, buffer, kt, statistics_data, line_num, filename);
+        add_type(2, re_groups, buffer, kt, statistics_data, line_num, filename, add_error);
         break;
     case 3:
         if (regexec(&kt->typedef_struct_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
             return;
         }
-        add_type(4, re_groups, buffer, kt, statistics_data, line_num, filename);
+        add_type(2, re_groups, buffer, kt, statistics_data, line_num, filename, add_error);
         // contare tra .rm_eo del gruppo 3 e .rm_eo del gruppo 4 quanti \n ci sono
-        add_type(3, re_groups, buffer, kt, statistics_data, line_num, filename);
+        add_type(1, re_groups, buffer, kt, statistics_data, line_num, filename, add_error);
         break;
     default:
         return;

@@ -22,6 +22,12 @@ int main(int argc, char *argv[]) {
     char *filename_output = options.output_file;
     FILE *fp_output;
     statistics_data.num_line_file_input = get_line_count(filename_input);
+    if (statistics_data.num_line_file_input < 0) {
+        fprintf(stderr, RED "Errore: file %s non leggibile o assente" RESET "\n", filename_input);
+        cleanup_stat(&statistics_data);
+        cleanup_options(&options);
+        return 1;
+    }
 
     if (filename_output == NULL) {
     	fp_output = stdout;

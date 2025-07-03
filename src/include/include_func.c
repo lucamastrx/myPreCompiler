@@ -52,9 +52,6 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
 		strncpy(gruppo1, line + match.rm_so, len);
 		gruppo1[len] = '\0';
 
-        
-        
-
 		// ottieni la directory del file corrente
 		char *filename_copy = strdup(filename);  // dirname modifica la stringa
         if (!filename_copy) {
@@ -115,16 +112,17 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
         return line_num;
 	}
     
+    int add_error = 0;
     // compila ed eventualmente aggiunge nuovi types alla struttura kt
     compile_types(&kt);
-    eventually_add_type(&kt, buffer, statistics_data, line_num, filename);
+    eventually_add_type(&kt, line, statistics_data, line_num, filename, add_error);
 
     statistics_data->size_output += fprintf(fp, "%.*s\n", lf_pos, buffer);
     // statistics_data->num_line_file_input = line_num;
     statistics_data->num_line_file_output += 1;
     
     // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica
-    find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num);
+    find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num, add_error);
     free(line);
 
     line_num++; // metterlo nel return non ha effetto

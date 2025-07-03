@@ -13,4 +13,4 @@
 #define PI 3.14
 
 typedef float myFloat-t; //myFloat-t e' un identificatore che identifica un nuovo tipo di dato
-typedef float myFloat-t; //myFloat-t e' un identificatore che identifica un nuovo tipo di dato
+typedef int myInt;

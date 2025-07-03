@@ -16,7 +16,7 @@ void* safe_malloc(size_t n, unsigned long line) {
 int get_line_count(const char* filename) {
     FILE *fd = fopen(filename, "r");
     if (!fd) {
-        return 1;
+        return -1;
     }
     /* if (validate_opened_file(fd, true, false, false, false) == NULL) {
         return -1;

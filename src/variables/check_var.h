@@ -13,7 +13,7 @@
 
 #define FIRST_RE "\\s*(((typedef|register|volatile|void|_Bool|complex|_Complex|auto|const|static|struct|unsigned|long|short|int|float|char|double|\\w+_t"
 #define SECOND_RE ")*)*[ *])*([^=;[()]*[^ ()=;[])"
-#define TYPEDEF_RE "^[ \\t]*typedef"
+#define TYPEDEF_RE "^[ \\t]*typedef\\s+\\w+\\s+\\**(.+);"
 #define TYPEDEF_STRUCT_RE "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*(.*[^\\ ])\\s*;"
 #define STRUCT_RE "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*;"
 
@@ -35,6 +35,7 @@
 #define V_ERROR_NOTALNUM -2
 #define V_ERROR_KEYWORD_USED -3
 #define V_ERROR_START_WITH_DIGIT -4
+#define V_NO_ADD -5
 
 #define V_IS_TYPEDEF 1
 #define V_IS_STRUCT 2
@@ -63,7 +64,7 @@ typedef struct _known_types {
  *  @param filename è il nome del file in esame
  *  @param line_num è il numero di riga in esame
  */
-void find_var(known_types *kt, char *line, int line_lenght, Statistics *statistics_data, char *filename, int line_num);
+void find_var(known_types *kt, char *line, int line_lenght, Statistics *statistics_data, char *filename, int line_num, int add_error);
 
 
 /**
@@ -78,6 +79,7 @@ void compile_types(known_types *kt);
  *  @param kt è la struttura `known_types` 
  *  @param buffer è la parte di testo da esaminare
  */
-void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_data, int line_num, char *filename);
+void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_data, int line_num, char *filename, int add_error);
+
 
 #endif

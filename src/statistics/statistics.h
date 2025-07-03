@@ -12,6 +12,7 @@
 typedef struct _errors {
     char *name;         // nome file
     int line;          // numero riga
+    char *var;
     struct _errors *e;  // puntatore al prossimo errore
 } Errors;
 
@@ -46,7 +47,7 @@ typedef struct {
  *  @param line è il numero di riga dove si è presentato l'errore
  *  @param filename è il nome del file contente l'errore
  */
-void errors_add(Statistics *statistics_data, int line, const char *filename);
+void errors_add(Statistics *statistics_data, int line, const char *filename, char *var);
 
 /** @brief Aggiunge un elemento a `files_info` per il file incluso `filneme`, 
  *  il suo numero di righe `num_line` e la dimesione `size`

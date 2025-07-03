@@ -1,16 +1,19 @@
 #include "statistics.h"
 
 // funzione per aggiungere un errore alla lista
-void errors_add(Statistics *statistics_data, int line, const char *filename){
+void errors_add(Statistics *statistics_data, int line, const char *filename, char *var) {
     Errors *p = statistics_data->errors_list; // puntatore alla lista degli errori
     
     // alloca la memoria per il nuovo errore
     Errors *new = SAFEMALLOC(sizeof(Errors));
     new->name = SAFEMALLOC(strlen(filename)+1);
+    new->var = SAFEMALLOC(strlen(var)+1);
     
     // copia nel nuovo errore i riferimenti di filename e riga
     strncpy(new->name, filename, strlen(filename)+1);
     new->name[strlen(filename)] = '\0'; // assicura che la stringa sia terminata correttamente
+    strncpy(new->var, var, strlen(var)+1);
+    new->var[strlen(var)] = '\0';
     new->line = line;
     new->e = NULL;
 
@@ -70,7 +73,7 @@ void statistics_print(Statistics *statistics_data) {
     fprintf(stderr, "Variabili controllate: " BOLD "%d" RESET "\n", statistics_data->totals);
     fprintf(stderr, "Variabili sbagliate: " BOLD "%d" RESET "\n", statistics_data->total_errors);
     while (head_e != NULL) {
-        fprintf(stderr, "\t " RED "errore" RESET " in %s riga %d" RESET "\n", head_e->name, head_e->line);
+        fprintf(stderr, "\t " RED "errore" RESET " in %s riga %d variable %s" RESET "\n", head_e->name, head_e->line, head_e->var);
         // passa all'errore successivo    
         head_e = head_e->e;
     }
@@ -99,8 +102,9 @@ void cleanup_stat(Statistics *statistics_data) {
     while (current != NULL) {
         Errors *next = current->e;
 
-        // libera la stringa name se allocata
+        // libera le stringhe name e var se allocate
         free(current->name); // ok anche se è NULL
+        free(current->var); // ok anche se è NULL
 
         // libera il nodo corrente
         free(current);

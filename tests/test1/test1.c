@@ -14,7 +14,6 @@
 					// se non vuoto funziona correttamente
 
 /*le variabili global sono pericolose*/
-
 int global_counter=0;
 const int 4backup=25;
 
