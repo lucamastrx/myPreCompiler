@@ -12,10 +12,13 @@
 #include "../utils/file_utils.h"
 
 #define FIRST_RE "\\s*(((typedef|register|volatile|void|_Bool|complex|_Complex|auto|const|static|struct|unsigned|long|short|int|float|char|double|\\w+_t"
-#define SECOND_RE ")*)*[ *])*([^=;[()]*[^ ()=;[])"
+#define SECOND_RE ")*)*[ *])*([^;[()]*[^ ();[])"
 #define TYPEDEF_RE "^[ \\t]*typedef\\s+\\w+\\s+\\**(.+);"
-#define TYPEDEF_STRUCT_RE "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*(.*[^\\ ])\\s*;"
+#define TYPEDEF_STRUCT_RE "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s*([^{}]*[^\\ ])\\s*\\{[^}]*\\}\\s*([^{};]*[^\\ ])\\s*;"
 #define STRUCT_RE "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*;"
+#define HAS_STRUCT_RE "[^;]*(struct)"
+#define HAS_COMMA_RE ","
+#define HAS_EQUAL_RE "="
 
 // tutte le possibili keywords da 
 // https://learn.microsoft.com/it-it/cpp/c-language/c-keywords?view=msvc-170
@@ -53,6 +56,9 @@ typedef struct _known_types {
     regex_t typedef_re;         // re per riconoscere typedef
     regex_t typedef_struct_re;  // re per riconoscere typedef più struct
     regex_t struct_re;          // re per riconoscere struct
+    regex_t has_struct_re;      // re per riconoscere struct composte anche in typedef
+    regex_t has_comma_re;          // re per riconoscere presenza ,
+    regex_t has_equal_re;          // re per riconoscere presenza =
 } known_types;
 
 /**  
@@ -79,7 +85,7 @@ void compile_types(known_types *kt);
  *  @param kt è la struttura `known_types` 
  *  @param buffer è la parte di testo da esaminare
  */
-void eventually_add_type(known_types *kt, char *buffer, Statistics *statistics_data, int line_num, char *filename, int add_error);
+void eventually_add_type(known_types *kt, char *buffer, char *all_buffer, Statistics *statistics_data, int line_num, char *filename, int add_error);
 
 
 #endif

@@ -38,9 +38,9 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     static int in_multi_comments = 0;  // static per mantenere stato tra le righe
     static int in_string = 0;
         
-    comments_remover(buffer, lf_pos + 1, statistics_data, &in_multi_comments, &in_string);
-
     // inizio include
+    comments_remover(buffer, lf_pos, statistics_data, &in_multi_comments, &in_string);
+    
     strncpy(line, buffer, lf_pos);
     line[lf_pos] = '\0';  // Termina la stringa
     
@@ -115,7 +115,7 @@ int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *f
     int add_error = 0;
     // compila ed eventualmente aggiunge nuovi types alla struttura kt
     compile_types(&kt);
-    eventually_add_type(&kt, line, statistics_data, line_num, filename, add_error);
+    eventually_add_type(&kt, line, buffer, statistics_data, line_num, filename, add_error);
 
     statistics_data->size_output += fprintf(fp, "%.*s\n", lf_pos, buffer);
     // statistics_data->num_line_file_input = line_num;
@@ -203,7 +203,7 @@ int include_func(char *filename, FILE *fp_out, Statistics *statistics_data) {
             // Se non c'è più '\n', elabora l'ultima parte rimasta
             if (lf_pos < 0) {
                 prev_line_num = line_num;
-                line_num = process_line(filename, line_num, size, buffer + offset, fp_out, statistics_data);
+                line_num = process_line(filename, line_num, strlen(buffer + offset), buffer + offset, fp_out, statistics_data);
                 if (line_num < 0) {
                     fprintf(stderr, RED "Errore durante l'elaborazione della riga %ld del file: %s" RESET "\n", prev_line_num, filename);
                     fclose(fp);
