@@ -1,4 +1,5 @@
 #include "test3.h" // dovrebbe attivare il ramo di inclusione
+//#include "non_esiste.h"  // togliere il commento per testare l'errore di inclusione
 #include "test3_1.h"
 // Commento su una sola riga
 
@@ -32,6 +33,7 @@ int main(int argc, char const *argv[])
 {
     printf("Stringa con // finto commento\n"); 
     printf("Stringa con /* finto commento */ dentro\n");
+    printf("Stringa con #include \"finto.h\"\n");
 
     st.id = con_spazio;
     return 0;
