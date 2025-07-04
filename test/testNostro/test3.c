@@ -30,6 +30,9 @@ int ultimaVariabile;
 
 int main(int argc, char const *argv[])
 {
+    printf("Stringa con // finto commento\n"); 
+    printf("Stringa con /* finto commento */ dentro\n");
+
     st.id = con_spazio;
     return 0;
 }
