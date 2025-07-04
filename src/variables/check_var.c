@@ -313,7 +313,7 @@ void eventually_add_type(known_types *kt, char *buffer, char *all_buffer, Statis
         if (regexec(&kt->struct_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
             return;
         }
-        add_type(2, re_groups, buffer, kt, statistics_data, line_num, filename, add_error);
+        add_type(2, re_groups, buffer, kt, statistics_data, line_num, filename, 0);
         break;
     case 3:
         if (regexec(&kt->typedef_struct_re, all_buffer, max_num_regex_groups, re_groups, 0) != 0) {

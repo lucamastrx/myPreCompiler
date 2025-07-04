@@ -6,8 +6,12 @@ typedef struct _Punto {
 } Punto;
 
 // Uso di typedef struct con nome
-typedef struct _Studente {
+typedef struct _Studente{
     int id;
     char nome[50];
-} Studente;
+} 1Studente;
 
+struct 1Corso {
+    int codice;
+    char nome[100];
+};

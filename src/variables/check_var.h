@@ -15,7 +15,7 @@
 #define SECOND_RE ")*)*[ *])*([^;[()]*[^ ();[])"
 #define TYPEDEF_RE "^[ \\t]*typedef\\s+\\w+\\s+\\**(.+);"
 #define TYPEDEF_STRUCT_RE "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s*([^{}]*[^\\ ])\\s*\\{[^}]*\\}\\s*([^{};]*[^\\ ])\\s*;"
-#define STRUCT_RE "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{[^}]*\\}\\s*;"
+#define STRUCT_RE "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{"
 #define HAS_STRUCT_RE "[^;]*(struct)"
 #define HAS_COMMA_RE ","
 #define HAS_EQUAL_RE "="
