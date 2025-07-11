@@ -149,8 +149,7 @@ void find_var(known_types *kt, char *line, int line_lenght, Statistics *statisti
     
     strcpy(rsource, line_copy);
 
-    // end_with_a_semicolon è 0 se line_copy cotiene un carattere ;    
-    // FIXME: se ; in una stringa? 
+    // end_with_a_semicolon è 0 se line_copy cotiene un carattere ;     
     if (end_with_a_semicolon == 0) {
         source = strtok(rsource, ";");
 
