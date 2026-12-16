@@ -1,5 +1,5 @@
 // altro include
-#include "test3_2.h"
+#include "empty.h"
 
 char *test3_1;
 

@@ -1,10 +1,10 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "input/input_handler.h"
-#include "utils/file_utils.h"
+#include "cli/cli.h"
+#include "utils/utils.h"
 #include "statistics/statistics.h"						
-#include "include/include_func.h"							
-#include "variables/check_var.h"						
+#include "preprocessor/preprocessor.h"							
+#include "declarations/declaration_checker.h"						
 
 
 int main(int argc, char *argv[]) { 

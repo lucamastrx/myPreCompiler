@@ -1,4 +1,4 @@
-#include "check_var.h"
+#include "declaration_checker.h"
 
 /* pulisce una eventuale variabile dagli spazi e * iniziali 
  * ed eliminando il resto dopo un eventuale segno di =

@@ -1,4 +1,4 @@
-#include "comments_remover.h"
+#include "comment_remover.h"
 
 int comments_remover(char *line, int length, Statistics *statistics_data, int *in_multiline_comment, int *in_string) {
 

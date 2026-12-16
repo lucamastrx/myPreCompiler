@@ -4,10 +4,10 @@
 #ifndef INCLUDE_FUNC_H
 #define INCLUDE_FUNC_H
 
-#include "../variables/check_var.h"
+#include "../declarations/declaration_checker.h"
 #include "../statistics/statistics.h"
-#include "../comments/comments_remover.h"
-#include "../utils/file_utils.h"
+#include "../comments/comment_remover.h"
+#include "../utils/utils.h"
 
 #define INCLUDE_RE "^#include[ ]+[\"<]([^\">]+)[\">]"
 //"^#include\s"([^"]+)""
