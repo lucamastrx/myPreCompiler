@@ -1,0 +1,13 @@
+=== myPreCompiler statistics ===
+Variables checked        : 7
+Invalid variable names   : 4
+    test2.h:10: '4introducingavulberability' (starts with a digit)
+    test2.c:6: 'nptr^1' (contains invalid characters)
+    test2.c:6: 'nptr^2' (contains invalid characters)
+    test2.c:7: '&addrcopy' (contains invalid characters)
+Comment lines removed    : 25
+Included files           : 2
+    test2.h: 10 lines, 312 bytes
+    test2.1.h: 5 lines, 48 bytes
+Input  (before)          : test2.c: 36 lines, 556 bytes
+Output (after)           : 49 lines, 340 bytes

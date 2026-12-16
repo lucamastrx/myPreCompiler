@@ -1,16 +1,16 @@
-// non sense header file
+// nonsense header file
 
-/*la direttiva #define permette di definire una macro ovvero un simbolo.
- * la sintassi e' #define NOME_MACRO VALORE_MACRO
- * Il preprocessore legge la definizione della macro e quando nel codice 
- * incontra il simbolo (NOME_MACRO) lo sostituisce con la definizione.
+/*the #define directive defines a macro, that is a symbol.
+ * the syntax is #define MACRO_NAME MACRO_VALUE
+ * The preprocessor reads the macro definition and, when it finds 
+ * the symbol (MACRO_NAME) in the code, replaces it with the definition.
  * 
- * NOME MACRO DEVE ESSERE UN IDENTIFICATORE VALIDO
+ * THE MACRO NAME MUST BE A VALID IDENTIFIER
  *
  */
 
 #define CONST1 37
 #define PI 3.14
 
-typedef float myFloat-t; //myFloat-t e' un identificatore che identifica un nuovo tipo di dato
+typedef float myFloat-t; //myFloat-t is the identifier of a new data type
 

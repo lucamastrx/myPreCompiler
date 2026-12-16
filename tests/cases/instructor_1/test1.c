@@ -1,27 +1,27 @@
 /****
- * Questo commento contiene informazioni sull'autore e sulla licenza di utilizzo
+ * This comment contains information about the author and the license
  *
  */ 
 
-//meglio eliminare questo include
+//better to remove this include
 //#include "hello_world_1.c"
 
 #include "test1.h"
 
-/*le variabili global sono pericolose*/
+/*global variables are dangerous*/
 
 int global_counter=0;
 const int 4backup=25;
 
 int main(int argc, char *args[])
 {
-	/*variabili locali*/
-	float average=0; //media
-	double square error; //errore quadratico medio
-	char switch; //per parsing input
+	/*local variables*/
+	float average=0; //mean
+	double square error; //mean squared error
+	char switch; //for input parsing
 	int i;
 	/* 
-	 * Qui' il codice per gestire i parametri di input
+	 * Here goes the code that handles the input parameters
 	 */
 	for (i=1;i<=10i++){
 		average=average+i;

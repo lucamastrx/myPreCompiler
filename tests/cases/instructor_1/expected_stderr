@@ -1,0 +1,12 @@
+=== myPreCompiler statistics ===
+Variables checked        : 7
+Invalid variable names   : 4
+    test1.h:15: 'myFloat-t' (contains invalid characters)
+    test1.c:14: '4backup' (starts with a digit)
+    test1.c:20: 'square error' (contains whitespace)
+    test1.c:21: 'switch' (reserved keyword)
+Comment lines removed    : 24
+Included files           : 1
+    test1.h: 16 lines, 439 bytes
+Input  (before)          : test1.c: 33 lines, 634 bytes
+Output (after)           : 48 lines, 382 bytes

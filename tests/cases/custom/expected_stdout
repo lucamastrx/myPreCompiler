@@ -1,0 +1,60 @@
+
+typedef int myInteger;
+typedef struct _Point {
+    int x;
+    int y;
+} Point;
+
+
+typedef struct _Student{
+    int id;
+    char name[50];
+} 1Student;
+
+struct 1Course {
+    int code;
+    char name[100];
+};
+
+
+
+char *nested_pointer;
+
+int next_to_empty;
+
+
+
+
+
+
+
+
+
+int validVariable;
+float _anotherValid123;
+
+
+int 1invalidVariable;
+char has space;
+int if;
+double double;
+int has_underscore ;
+
+Student st;
+
+
+
+char *test;
+
+
+int lastVariable;
+
+int main(int argc, char const *argv[])
+{
+    printf("String with // fake comment\n"); 
+    printf("String with /* fake comment */ inside\n");
+    printf("String with #include \"fake.h\"\n");
+
+    st.id = has_underscore;
+    return 0;
+}

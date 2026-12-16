@@ -1,0 +1,16 @@
+=== myPreCompiler statistics ===
+Variables checked        : 23
+Invalid variable names   : 6
+    types.h:12: '1Student' (starts with a digit)
+    types.h:14: '1Course' (starts with a digit)
+    main.c:17: '1invalidVariable' (starts with a digit)
+    main.c:18: 'has space' (contains whitespace)
+    main.c:19: 'if' (reserved keyword)
+    main.c:20: 'double' (reserved keyword)
+Comment lines removed    : 19
+Included files           : 3
+    types.h: 17 lines, 252 bytes
+    nested.h: 6 lines, 79 bytes
+    empty.h: 0 lines, 0 bytes
+Input  (before)          : main.c: 40 lines, 924 bytes
+Output (after)           : 60 lines, 670 bytes

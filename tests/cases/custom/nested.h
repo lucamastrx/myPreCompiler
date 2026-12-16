@@ -1,6 +1,6 @@
-// altro include
+// nested include
 #include "empty.h"
 
-char *test3_1;
+char *nested_pointer;
 
-int prossimo_vuoto;
+int next_to_empty;

@@ -1,17 +1,17 @@
-// Tipi definiti
-typedef int mioIntero;
-typedef struct _Punto {
+// User-defined types
+typedef int myInteger;
+typedef struct _Point {
     int x;
     int y;
-} Punto;
+} Point;
 
-// Uso di typedef struct con nome
-typedef struct _Studente{
+// typedef struct with a tag
+typedef struct _Student{
     int id;
-    char nome[50];
-} 1Studente;
+    char name[50];
+} 1Student;
 
-struct 1Corso {
-    int codice;
-    char nome[100];
+struct 1Course {
+    int code;
+    char name[100];
 };

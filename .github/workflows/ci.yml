@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: Build and test (${{ matrix.compiler }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build (warnings are errors)
+        run: make CC=${{ matrix.compiler }} WERROR=1
+
+      - name: Run tests
+        run: make test CC=${{ matrix.compiler }} WERROR=1
+
+      - name: Run tests with AddressSanitizer and UndefinedBehaviorSanitizer
+        if: matrix.compiler == 'gcc'
+        run: make test CC=gcc WERROR=1 SANITIZE=1
+
+  memcheck:
+    name: Memory check (Valgrind)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
+      - name: Run tests under Valgrind
+        run: make memcheck WERROR=1

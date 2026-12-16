@@ -1,0 +1,21 @@
+
+typedef unsigned long counter_t;
+	typedef struct {
+		int x;
+		int y;
+	} Vector;
+
+int count = 5;
+int first = 1, second, *third = 0;
+char quote = '"';
+char *url = "http://example.com";
+counter_t total; Vector origin;
+
+
+int bad-name = 3, 2fast;
+
+int main(void)
+{
+    count = first + second;
+    return 0;
+}

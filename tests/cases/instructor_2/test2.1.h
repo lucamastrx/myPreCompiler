@@ -1,5 +1,5 @@
 /*
- * per usi futuri
+ * for future use
  */
 
-// per ora lo lasciamo vuoto
+// left empty for now

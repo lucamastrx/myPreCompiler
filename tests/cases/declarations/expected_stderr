@@ -1,0 +1,9 @@
+=== myPreCompiler statistics ===
+Variables checked        : 14
+Invalid variable names   : 2
+    main.c:15: 'bad-name' (contains invalid characters)
+    main.c:15: '2fast' (starts with a digit)
+Comment lines removed    : 6
+Included files           : 0
+Input  (before)          : main.c: 21 lines, 582 bytes
+Output (after)           : 21 lines, 305 bytes

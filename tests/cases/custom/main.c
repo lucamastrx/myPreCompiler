@@ -1,40 +1,40 @@
-#include "types.h" // dovrebbe attivare il ramo di inclusione
-//#include "non_esiste.h"  // togliere il commento per testare l'errore di inclusione
+#include "types.h" // should trigger the include branch
+//#include "missing.h"  // uncomment to test the include error
 #include "nested.h"
-// Commento su una sola riga
+// Single-line comment
 
 /*
-   Commento multilinea
-   che non deve interferire
-   con il parsing
+   Multi-line comment
+   that must not interfere
+   with parsing
 */
 
-// Dichiarazioni corrette
-int variabileValida;
-float _altroValido123;
+// Valid declarations
+int validVariable;
+float _anotherValid123;
 
-// Dichiarazioni errate
-int 1variabileInvalida;
-char con spazio;      // contiene spazio
-int if;               // "if" è una keyword
-double double;        // doppio errore: keyword + ridichiarazione
-int con_spazio ;      // anche questo potrebbe essere rilevato (spazio interno)
+// Invalid declarations
+int 1invalidVariable;
+char has space;       // contains a space
+int if;               // "if" is a keyword
+double double;        // double error: keyword + redeclaration
+int has_underscore ;  // valid: the space before ';' is not part of the name
 
-Studente st;
+Student st;
 
 
-/* Stringa che contiene simboli simili a commenti */
+/* String containing comment-like symbols */
 char *test;
 
-// Riga senza newline alla fine
-int ultimaVariabile;
+// Last global variable
+int lastVariable;
 
 int main(int argc, char const *argv[])
 {
-    printf("Stringa con // finto commento\n"); 
-    printf("Stringa con /* finto commento */ dentro\n");
-    printf("Stringa con #include \"finto.h\"\n");
+    printf("String with // fake comment\n"); 
+    printf("String with /* fake comment */ inside\n");
+    printf("String with #include \"fake.h\"\n");
 
-    st.id = con_spazio;
+    st.id = has_underscore;
     return 0;
 }
