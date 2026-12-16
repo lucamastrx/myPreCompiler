@@ -1,0 +1,11 @@
+#include <stdio.h>
+
+int from_local;
+
+int from_local;
+
+int main(void)
+{
+    printf("%d\n", from_local);
+    return 0;
+}

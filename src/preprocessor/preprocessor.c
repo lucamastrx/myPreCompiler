@@ -3,16 +3,18 @@
 #include <errno.h>
 #include <libgen.h>
 #include <regex.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "comments/comment_remover.h"
 #include "declarations/declaration_checker.h"
 #include "utils/utils.h"
 
-/* #include "file.h" or #include <file.h>  ->  group 1 = file name */
-#define INCLUDE_RE "^[[:space:]]*#[[:space:]]*include[[:space:]]*[\"<]([^\">]+)[\">]"
+/* #include "file.h" or #include <file.h>  ->  group 1 = opening delimiter, group 2 = file name */
+#define INCLUDE_RE "^[[:space:]]*#[[:space:]]*include[[:space:]]*([\"<])([^\">]+)[\">]"
 
 /** State shared by the whole (recursive) processing of one input file. */
 typedef struct {
@@ -85,6 +87,13 @@ static char *resolve_include_path(const char *including_file, const char *name) 
     return path;
 }
 
+static bool local_file_exists(const char *including_file, const char *name) {
+    char *path = resolve_include_path(including_file, name);
+    bool exists = (access(path, F_OK) == 0);
+    free(path);
+    return exists;
+}
+
 /* Replaces an #include directive with the processed content of the file. */
 static int include_file(Preprocessor *pp, const char *from_file, int from_line, const char *name) {
     char *path = resolve_include_path(from_file, name);
@@ -127,12 +136,20 @@ static int process_line(Preprocessor *pp, const char *path, int line_number, cha
     }
 
     char *line = SAFE_STRNDUP(line_start, length);
-    regmatch_t match[2];
+    char *include_name = NULL;
+    bool expand_include = false;
+    regmatch_t match[3];
 
-    if (regexec(&pp->include_re, line, 2, match, 0) == 0) {
-        char *name = SAFE_STRNDUP(line + match[1].rm_so, (size_t)(match[1].rm_eo - match[1].rm_so));
-        status = include_file(pp, path, line_number, name);
-        free(name);
+    if (regexec(&pp->include_re, line, 3, match, 0) == 0) {
+        bool angle_brackets = (line[match[1].rm_so] == '<');
+        include_name = SAFE_STRNDUP(line + match[2].rm_so, (size_t)(match[2].rm_eo - match[2].rm_so));
+        /* A <header> that does not exist next to the including file is a
+         * system header such as <stdio.h>: out of scope, keep the directive. */
+        expand_include = !angle_brackets || local_file_exists(path, include_name);
+    }
+
+    if (expand_include) {
+        status = include_file(pp, path, line_number, include_name);
     } else {
         checker_learn_types(&pp->checker, line, line_start, stats, path, line_number);
 
@@ -147,6 +164,7 @@ static int process_line(Preprocessor *pp, const char *path, int line_number, cha
         }
     }
 
+    free(include_name);
     free(line);
     return status;
 }

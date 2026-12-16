@@ -1,0 +1,9 @@
+=== myPreCompiler statistics ===
+Variables checked        : 2
+Invalid variable names   : 0
+Comment lines removed    : 4
+Included files           : 2
+    local.h: 2 lines, 35 bytes
+    local.h: 2 lines, 35 bytes
+Input  (before)          : main.c: 9 lines, 193 bytes
+Output (after)           : 11 lines, 119 bytes

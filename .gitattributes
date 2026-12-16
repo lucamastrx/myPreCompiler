@@ -1,0 +1,5 @@
+# Report header files as C (not C++/Objective-C) in the language statistics
+*.h linguist-language=C
+
+# Keep line endings consistent (golden test files are compared byte by byte)
+* text=auto eol=lf
