@@ -1,49 +1,87 @@
 #include "utils.h"
 
-void* safe_malloc(size_t n, unsigned long line) {
-    void* m = malloc(n);
-    if (!m)
-    {
-        fprintf(stderr, "[%s:%lu]Out of memory(%lu bytes)\n",
-                __FILE__, line, (unsigned long)n);
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+void *safe_malloc(size_t size, const char *file, int line) {
+    void *memory = malloc(size);
+    if (memory == NULL) {
+        fprintf(stderr, "fatal: out of memory (%zu bytes) at %s:%d\n", size, file, line);
         exit(EXIT_FAILURE);
     }
-    return m;
+    return memory;
 }
 
+char *safe_strndup(const char *src, size_t length, const char *file, int line) {
+    char *copy = safe_malloc(length + 1, file, line);
+    memcpy(copy, src, length);
+    copy[length] = '\0';
+    return copy;
+}
 
+const char *color(FILE *stream, const char *ansi_code) {
+    static int enabled[2] = {-1, -1}; /* cached decision for stdout, stderr */
+    int index = (stream == stderr) ? 1 : 0;
 
-int get_line_count(const char* filename) {
-    FILE *fd = fopen(filename, "r");
-    if (!fd) {
+    if (enabled[index] < 0) {
+        const char *no_color = getenv("NO_COLOR");
+        enabled[index] = isatty(fileno(stream)) && (no_color == NULL || no_color[0] == '\0');
+    }
+    return enabled[index] ? ansi_code : "";
+}
+
+void print_error(const char *format, ...) {
+    va_list args;
+
+    fprintf(stderr, "%s%serror:%s ", color(stderr, ANSI_BOLD), color(stderr, ANSI_RED),
+            color(stderr, ANSI_RESET));
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    fputc('\n', stderr);
+}
+
+int count_lines(const char *path) {
+    FILE *file = fopen(path, "r");
+    if (file == NULL) {
         return -1;
     }
-    /* if (validate_opened_file(fd, true, false, false, false) == NULL) {
-        return -1;
-    } */
-    
-    int righe = 0;
-    int ch;
-    if ((ch = fgetc(fd)) == EOF) {
-        return 0;
-    }
-    while ((ch = fgetc(fd)) != EOF) {
-        if (ch == '\n') {
-            // righe++;
-            int ch2 = fgetc(fd);
-            if (ch2 !=  EOF) {
-                righe++;
-            } else {break;}
-            fseek(fd, -1, SEEK_CUR);
+
+    int lines = 0;
+    int current;
+    int previous = '\n';
+    while ((current = fgetc(file)) != EOF) {
+        if (current == '\n') {
+            lines++;
         }
+        previous = current;
     }
-    righe++;
-    /* // Se il file non è vuoto e non termina con \n, conta anche l’ultima riga
-    if (ftell(fd) > 0 && ch != '\n') {
-        righe++;
-    } */
+    if (previous != '\n') {
+        lines++; /* last line has no trailing newline */
+    }
 
-    fclose(fd);
-    return righe;
+    bool read_failed = ferror(file);
+    fclose(file);
+    return read_failed ? -1 : lines;
 }
 
+long file_size(const char *path) {
+    struct stat info;
+    if (stat(path, &info) != 0) {
+        return -1;
+    }
+    return (long)info.st_size;
+}
+
+void compile_regex(regex_t *regex, const char *pattern) {
+    int status = regcomp(regex, pattern, REG_EXTENDED);
+    if (status != 0) {
+        char message[256];
+        regerror(status, regex, message, sizeof(message));
+        fprintf(stderr, "fatal: invalid regular expression \"%s\": %s\n", pattern, message);
+        exit(EXIT_FAILURE);
+    }
+}

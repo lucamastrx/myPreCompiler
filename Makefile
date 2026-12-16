@@ -4,6 +4,7 @@
 #   make                 release build      -> bin/myPreCompiler
 #   make DEBUG=1         debug build        -> bin/myPreCompiler-debug
 #   make SANITIZE=1      ASan + UBSan build -> bin/myPreCompiler-asan
+#   make WERROR=1        treat compiler warnings as errors (used in CI)
 #   make test            build and run the test suite
 #   make memcheck        run the test suite under Valgrind
 #   make install         install to $(PREFIX)/bin (default /usr/local)
@@ -15,23 +16,32 @@ PREFIX   ?= /usr/local
 SRC_DIR  := src
 BIN_DIR  := bin
 
-CPPFLAGS += -I$(SRC_DIR) -D_POSIX_C_SOURCE=200809L -MMD -MP
-CFLAGS   += -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wformat=2
+# Flags required by the project. CFLAGS/CPPFLAGS/LDFLAGS given on the
+# command line are appended, so they can add options without losing these.
+STD_FLAGS  := -std=c11
+WARN_FLAGS := -Wall -Wextra -Wpedantic -Wshadow -Wformat=2
+DEFINES    := -D_XOPEN_SOURCE=700
+
+ifeq ($(WERROR),1)
+  WARN_FLAGS += -Werror
+endif
 
 ifeq ($(SANITIZE),1)
-  CFLAGS    += -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
-  LDFLAGS   += -fsanitize=address,undefined
-  BUILD_DIR := build/asan
-  TARGET    := $(BIN_DIR)/myPreCompiler-asan
+  MODE_FLAGS := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
+  BUILD_DIR  := build/asan
+  TARGET     := $(BIN_DIR)/myPreCompiler-asan
 else ifeq ($(DEBUG),1)
-  CFLAGS    += -O0 -g3
-  BUILD_DIR := build/debug
-  TARGET    := $(BIN_DIR)/myPreCompiler-debug
+  MODE_FLAGS := -O0 -g3
+  BUILD_DIR  := build/debug
+  TARGET     := $(BIN_DIR)/myPreCompiler-debug
 else
-  CFLAGS    += -O2
-  BUILD_DIR := build/release
-  TARGET    := $(BIN_DIR)/myPreCompiler
+  MODE_FLAGS := -O2
+  BUILD_DIR  := build/release
+  TARGET     := $(BIN_DIR)/myPreCompiler
 endif
+
+ALL_CPPFLAGS := -I$(SRC_DIR) $(DEFINES) -MMD -MP $(CPPFLAGS)
+ALL_CFLAGS   := $(STD_FLAGS) $(WARN_FLAGS) $(MODE_FLAGS) $(CFLAGS)
 
 SRCS := $(shell find $(SRC_DIR) -name '*.c')
 OBJS := $(SRCS:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
@@ -43,11 +53,11 @@ all: $(TARGET)
 
 $(TARGET): $(OBJS)
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) $(LDFLAGS) $^ -o $@
+	$(CC) $(ALL_CFLAGS) $(LDFLAGS) $^ -o $@
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(ALL_CPPFLAGS) $(ALL_CFLAGS) -c $< -o $@
 
 test: $(TARGET)
 	@./tests/run_tests.sh $(TARGET)

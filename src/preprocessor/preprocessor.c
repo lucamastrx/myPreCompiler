@@ -1,244 +1,214 @@
 #include "preprocessor.h"
-#include "../utils/utils.h"
 
+#include <errno.h>
+#include <libgen.h>
+#include <regex.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
 
-// Trova la posizione del carattere '\n' (line feed)
-// restituisce -1 se non trova \n, altrimenti ne restituisce la posizione
-//  
-// funziona perchè file aperto in "r", non in "rb" che altrimenti conserverebbe eventuali \r
-int find_lf(char * line) {
-    for (size_t i = 0; i < strlen(line); i++) {
-        if (line[i] == '\0') {
-            return -1;
-        }
-        if (line[i] == '\n') {
-            return i;
-        }
+#include "comments/comment_remover.h"
+#include "declarations/declaration_checker.h"
+#include "utils/utils.h"
+
+/* #include "file.h" or #include <file.h>  ->  group 1 = file name */
+#define INCLUDE_RE "^[[:space:]]*#[[:space:]]*include[[:space:]]*[\"<]([^\">]+)[\">]"
+
+/** State shared by the whole (recursive) processing of one input file. */
+typedef struct {
+    FILE *output;
+    Statistics *stats;
+    DeclarationChecker checker;
+    regex_t include_re;
+    char *open_files[MAX_INCLUDE_DEPTH]; /* canonical paths of the files being processed */
+    int depth;
+} Preprocessor;
+
+static int process_file(Preprocessor *pp, const char *path, const char *from_file, int from_line);
+
+/* Reads a whole file into a NUL-terminated heap buffer. */
+static char *read_file(const char *path, size_t *size) {
+    FILE *file = fopen(path, "r");
+    if (file == NULL) {
+        print_error("cannot open '%s': %s", path, strerror(errno));
+        return NULL;
     }
-    return -1; 
+
+    struct stat info;
+    if (fstat(fileno(file), &info) != 0) {
+        print_error("cannot read '%s': %s", path, strerror(errno));
+        fclose(file);
+        return NULL;
+    }
+    if (S_ISDIR(info.st_mode)) {
+        print_error("cannot read '%s': is a directory", path);
+        fclose(file);
+        return NULL;
+    }
+
+    size_t expected = (size_t)info.st_size;
+    char *buffer = SAFE_MALLOC(expected + 1);
+    size_t actual = fread(buffer, 1, expected, file);
+    if (actual != expected && ferror(file)) {
+        print_error("cannot read '%s': %s", path, strerror(errno));
+        free(buffer);
+        fclose(file);
+        return NULL;
+    }
+    buffer[actual] = '\0';
+
+    if (fclose(file) != 0) {
+        print_error("cannot close '%s': %s", path, strerror(errno));
+        free(buffer);
+        return NULL;
+    }
+
+    *size = actual;
+    return buffer;
 }
 
-// Elabora una riga e restituissce il numero di riga successivo
-int process_line(char *filename, int line_num, int lf_pos, char* buffer, FILE *fp, Statistics *statistics_data){
-    
-    static known_types kt = {0}; // struttura che contiene le regular expression utilizzate per il controllo variabili
-    struct stat st;
-    static regex_t include;
-    regmatch_t matches[2];
-    // regcomp(&include, INCLUDE_RE, REG_EXTENDED);
-    if (regcomp(&include, INCLUDE_RE, REG_EXTENDED) != 0) {
-        fprintf(stderr, RED "Errore nella compilazione della regex INCLUDE_RE" RESET "\n");
+/* Path of @p name included by @p including_file (relative to its directory). */
+static char *resolve_include_path(const char *including_file, const char *name) {
+    char *copy = SAFE_STRDUP(including_file); /* dirname() may modify its argument */
+    const char *directory = dirname(copy);
+    char *path;
+
+    if (name[0] == '/' || strcmp(directory, ".") == 0) {
+        path = SAFE_STRDUP(name);
+    } else {
+        size_t size = strlen(directory) + 1 + strlen(name) + 1;
+        path = SAFE_MALLOC(size);
+        snprintf(path, size, "%s/%s", directory, name);
+    }
+
+    free(copy);
+    return path;
+}
+
+/* Replaces an #include directive with the processed content of the file. */
+static int include_file(Preprocessor *pp, const char *from_file, int from_line, const char *name) {
+    char *path = resolve_include_path(from_file, name);
+    long size = file_size(path);
+    int lines = (size >= 0) ? count_lines(path) : -1;
+    int status;
+
+    if (size < 0 || lines < 0) {
+        print_error("%s:%d: cannot include '%s': %s", from_file, from_line, name, strerror(errno));
+        status = -1;
+    } else {
+        pp->stats->included_file_count++;
+        statistics_add_included_file(pp->stats, path, lines, size);
+        status = process_file(pp, path, from_file, from_line);
+    }
+
+    free(path);
+    return status;
+}
+
+/*
+ * Processes one line of @p path. @p line_start points into the buffer
+ * holding the rest of the file; @p length excludes the newline.
+ */
+static int process_line(Preprocessor *pp, const char *path, int line_number, char *line_start,
+                        size_t length, CommentState *comments) {
+    Statistics *stats = pp->stats;
+    int status = 0;
+
+    if (length > 0 && line_start[length - 1] == '\r') {
+        length--; /* tolerate Windows line endings */
+    }
+
+    if (remove_comments(line_start, length, comments)) {
+        stats->removed_comment_lines++;
+        /* Drop the blanks left where the comment was. */
+        while (length > 0 && (line_start[length - 1] == ' ' || line_start[length - 1] == '\t')) {
+            length--;
+        }
+    }
+
+    char *line = SAFE_STRNDUP(line_start, length);
+    regmatch_t match[2];
+
+    if (regexec(&pp->include_re, line, 2, match, 0) == 0) {
+        char *name = SAFE_STRNDUP(line + match[1].rm_so, (size_t)(match[1].rm_eo - match[1].rm_so));
+        status = include_file(pp, path, line_number, name);
+        free(name);
+    } else {
+        checker_learn_types(&pp->checker, line, line_start, stats, path, line_number);
+
+        int written = fprintf(pp->output, "%s\n", line);
+        if (written < 0) {
+            print_error("cannot write output: %s", strerror(errno));
+            status = -1;
+        } else {
+            stats->output_lines++;
+            stats->output_size += written;
+            checker_check_line(&pp->checker, line, stats, path, line_number);
+        }
+    }
+
+    free(line);
+    return status;
+}
+
+static int process_file(Preprocessor *pp, const char *path, const char *from_file, int from_line) {
+    if (pp->depth >= MAX_INCLUDE_DEPTH) {
+        print_error("%s:%d: #include nested too deeply (limit is %d)", from_file, from_line,
+                    MAX_INCLUDE_DEPTH);
         return -1;
     }
 
-    
-    char *line = SAFEMALLOC(lf_pos + 1);
-    
-    // varibili di controllo per i commenti multilinea e per le stringhe
-    static int in_multi_comments = 0;  // static per mantenere stato tra le righe
-    static int in_string = 0;
-        
-    // inizio include
-    comments_remover(buffer, lf_pos, statistics_data, &in_multi_comments, &in_string);
-    
-    strncpy(line, buffer, lf_pos);
-    line[lf_pos] = '\0';  // Termina la stringa
-    
-    if (regexec(&include, line, 2, matches, 0) == 0) {
-		// gruppo1 contiene il nome del file incluso
-		char gruppo1[PATH_MAX];
-		regmatch_t match = matches[1];
-		int len = match.rm_eo - match.rm_so;
-		strncpy(gruppo1, line + match.rm_so, len);
-		gruppo1[len] = '\0';
-
-		// ottieni la directory del file corrente
-		char *filename_copy = strdup(filename);  // dirname modifica la stringa
-        if (!filename_copy) {
-            fprintf(stderr, RED "Errore di allocazione strdup" RESET "\n");
-            free(line);
-            regfree(&include);
-            return -1;
-        }
-
-		char *dir = dirname(filename_copy);
-        if (!dir) {
-            fprintf(stderr, RED "Errore nella dirname" RESET "\n");
-            free(filename_copy);
-            free(line);
-            regfree(&include);
-            return -1;
-        }
-        
-		// costruisci percorso completo
-		char nuovofile[PATH_MAX];
-		int written = snprintf(nuovofile, sizeof(nuovofile)+1, "%s/%s", dir, gruppo1);
-        if (written < 0 || written >= sizeof(nuovofile)) {
-            fprintf(stderr, RED "Errore nella costruzione del percorso del file incluso: %s/%s" RESET "\n", dir, gruppo1);
-            free(line);
-            regfree(&include);
-            free(filename_copy);
-            return -1;
-        }
-
-        statistics_data->num_included_files+= 1;
-
-        if (stat(nuovofile, &st) != 0) {
-            perror(RED "Errore nella stat");
-            fprintf(stderr, "Errore durante l'inclusione del file: %s" RESET "\n", nuovofile);
-            free(line);
-            regfree(&include);
-            free(filename_copy);
-            return -1;
-        }
-        size_t size = st.st_size;
-		
-        // ricorsione sul file incluso
-		int err = include_func(nuovofile, fp, statistics_data);
-        if (err == 1) {
-            fprintf(stderr, RED "Errore durante l'inclusione del file: %s" RESET "\n", nuovofile);
-            free(line);
-            regfree(&include);
-            free(filename_copy);
-            return -1; // ritorna l'errore
-        }
-
-
-        files_info_add(statistics_data, nuovofile, size);
-        free(line);
-        regfree(&include);
-        free(filename_copy);
-		line_num++;
-        return line_num;
-	}
-    
-    int add_error = 0;
-    // compila ed eventualmente aggiunge nuovi types alla struttura kt
-    compile_types(&kt);
-    eventually_add_type(&kt, line, buffer, statistics_data, line_num, filename, add_error);
-
-    statistics_data->size_output += fprintf(fp, "%.*s\n", lf_pos, buffer);
-    // statistics_data->num_line_file_input = line_num;
-    statistics_data->num_line_file_output += 1;
-    
-    // controlla le eventuali variabili presenti nella riga ed aggiorna la statistica
-    find_var(&kt, buffer, lf_pos, statistics_data, filename, line_num, add_error);
-    free(line);
-
-    line_num++; // metterlo nel return non ha effetto
-    
-    return line_num;
-}
-
-// FUNZIONE PRINCIPALE: legge e processa un file riga per riga
-int include_func(char *filename, FILE *fp_out, Statistics *statistics_data) {
-	// Apre il file in modalità lettura
-    FILE * fp = fopen(filename, "r");
-    if (fp == NULL) {
-    	fprintf(stderr, RED "Errore apertura file: %s"RESET"\n", filename);
-    	return 1;
-	}
-		
-    // Crea una struttura per memorizzare info sul file (dimensione, ecc.)
-    struct stat st;
-    
-    // Variabili per gestire la lettura riga per riga
-    int lf_pos;
-    long int offset, line_num;
-    
-    // Ottiene la dimensione del file usando stat
-    if (stat(filename, &st) != 0) {
-        perror(RED "Errore nella stat");
-        fprintf(stderr, "File: %s" RESET "\n", filename);
-        fclose(fp);
-        return 1;
+    char *canonical = realpath(path, NULL);
+    if (canonical == NULL) {
+        print_error("cannot open '%s': %s", path, strerror(errno));
+        return -1;
     }
-    size_t size = st.st_size;
-
-
-    // Alloca un buffer in memoria della stessa dimensione del file (+1 per il terminatore \0)
-    char *buffer = SAFEMALLOC(size + 1);
-    
-    // Legge tutto il contenuto del file nel buffer
-    // fread restituisce il numero di byte effettivamente letti
-    size_t num_read = fread(buffer, 1, size, fp);
-    if (num_read < size && ferror(fp)) {
-        fprintf(stderr, RED "Errore nella lettura del file: %s " RESET "\n", filename);
-        fclose(fp);
-        free(buffer);
-        return 1;
-    }
-    
-    // Per sicurezza, aggiunge il terminatore di stringa \0
-    buffer[num_read] = '\0';
-    
-    // Inizializza le variabili di controllo
-    lf_pos = 0;          // posizione dell'accapo '\n'
-    offset = 0;          // posizione corrente nel buffer
-    line_num = 1;        // numeriamo le righe a partire da 1
-    
-    // Se è stato letto almeno un byte dal file
-    if (num_read > 0) {
-        // Cerca la posizione del primo '\n' partendo dall'inizio del buffer
-        lf_pos = find_lf(buffer + offset);
-
-        // Ciclo: continua finché trova accapo e rimane dentro il buffer
-        while ((lf_pos + offset) >= 0 && (lf_pos + offset) < num_read) {
-            // Elabora la riga trovata: passa filename, numero di riga, posizione del \n, 
-            //      puntatore a inizio riga, file descriptor del file di output, struttura per la statistica
-            long int prev_line_num = line_num;
-            line_num = process_line(filename, line_num, lf_pos, buffer + offset, fp_out, statistics_data); 
-            if (line_num < 0) {
-                fprintf(stderr, RED "**Errore durante l'elaborazione della riga %ld del file: %s" RESET "\n", prev_line_num, filename);
-                fclose(fp);
-                free(buffer);
-                return 1;
-            }
-            // Avanza nel buffer, andando alla riga successiva
-            offset += lf_pos + 1;
-            
-            // Cerca la prossima posizione di '\n' nel buffer restante
-            lf_pos = find_lf(buffer + offset);
-            
-            // Se non c'è più '\n', elabora l'ultima parte rimasta
-            if (lf_pos < 0) {
-                prev_line_num = line_num;
-                line_num = process_line(filename, line_num, strlen(buffer + offset), buffer + offset, fp_out, statistics_data);
-                if (line_num < 0) {
-                    fprintf(stderr, RED "Errore durante l'elaborazione della riga %ld del file: %s" RESET "\n", prev_line_num, filename);
-                    fclose(fp);
-                    free(buffer);
-                    return 1;
-                }
-                fclose(fp);
-                free(buffer);
-                return 0;
-            }
-            statistics_data->size_input = size;
+    for (int i = 0; i < pp->depth; i++) {
+        if (strcmp(pp->open_files[i], canonical) == 0) {
+            print_error("%s:%d: circular #include of '%s'", from_file, from_line, path);
+            free(canonical);
+            return -1;
         }
-
-        // il file ha una sola riga, senza '\n' finale
-        if (lf_pos < 0) {
-            line_num = process_line(filename, line_num, size, buffer + offset, fp_out, statistics_data);
-            if (line_num < 0) {
-                fprintf(stderr, RED "Errore durante l'elaborazione della riga 1 del file: %s" RESET "\n", filename);
-                fclose(fp);
-                free(buffer);
-                return 1;
-            }
-            fclose(fp);
-            free(buffer);
-            return 0;
-        }
-        
     }
+
+    size_t size;
+    char *buffer = read_file(path, &size);
+    if (buffer == NULL) {
+        free(canonical);
+        return -1;
+    }
+    pp->open_files[pp->depth++] = canonical;
+
+    CommentState comments = {.in_block_comment = false};
+    int status = 0;
+    int line_number = 1;
+    size_t offset = 0;
+
+    while (offset < size && status == 0) {
+        char *line = buffer + offset;
+        char *newline = memchr(line, '\n', size - offset);
+        size_t length = (newline != NULL) ? (size_t)(newline - line) : size - offset;
+
+        status = process_line(pp, path, line_number, line, length, &comments);
+        offset += length + 1;
+        line_number++;
+    }
+
+    pp->depth--;
+    free(canonical);
     free(buffer);
-    // Chiude il file
-    if (fclose(fp) != 0) {
-    	fprintf(stderr, RED "Errore chiusura file: %s" RESET "\n", filename);
-    	return 1;
-	}
-      
-    return 0;
+    return status;
 }
 
+int preprocess(const char *input_path, FILE *output, Statistics *stats) {
+    Preprocessor pp = {.output = output, .stats = stats, .depth = 0};
+
+    checker_init(&pp.checker);
+    compile_regex(&pp.include_re, INCLUDE_RE);
+
+    int status = process_file(&pp, input_path, NULL, 0);
+
+    regfree(&pp.include_re);
+    checker_free(&pp.checker);
+    return status;
+}

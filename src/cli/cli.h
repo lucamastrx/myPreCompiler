@@ -1,33 +1,39 @@
-#ifndef INPUT_HANDLER_H
-#define INPUT_HANDLER_H
+/**
+ * @file cli.h
+ * @brief Command-line argument parsing.
+ */
+#ifndef CLI_H
+#define CLI_H
 
+#include <stdbool.h>
 #include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
 
+/** @brief Options selected on the command line. */
 typedef struct {
-    char *input_file;    // Nome file di input (obbligatorio)
-    char *output_file;   // Nome file di output (NULL per stdout)
-    int verbose;         // Flag per output verboso
+    const char *input_file;  /**< C source to process (required). */
+    const char *output_file; /**< Destination file, NULL means stdout. */
+    bool verbose;            /**< Print processing statistics to stderr. */
+    bool show_help;          /**< -h / --help was requested. */
 } ProgramOptions;
 
 /**
- * Parsa gli argomenti da riga di comando
- * @return 0 se successo, -1 se errore
+ * @brief Parses argv into @p options.
+ *
+ * Accepted forms:
+ *   myPreCompiler [-v] <input.c>
+ *   myPreCompiler -i <input.c> [-o <output>] [-v]
+ *   myPreCompiler --in=<input.c> [--out=<output>] [--verbose]
+ *
+ * The strings stored in @p options point into argv: nothing to free.
+ *
+ * @return 0 on success, -1 on invalid arguments (an error is printed).
  */
 int parse_arguments(int argc, char *argv[], ProgramOptions *options);
 
-/**
- * Mostra l'help del programma
- */
-void show_help(const char *program_name);
+/** @brief Prints the usage message to @p stream. */
+void print_usage(FILE *stream, const char *program_name);
 
-/**
- * Libera la memoria allocata nella struttura ProgramOptions
- * e azzera i puntatori per evitare dangling pointer.
- * 
- * @param options Puntatore alla struttura da pulire (può essere NULL)
- */
-void cleanup_options(ProgramOptions *options);
+/** @brief Returns the last path component of argv[0] (e.g. "myPreCompiler"). */
+const char *program_basename(const char *argv0);
 
-#endif
+#endif /* CLI_H */

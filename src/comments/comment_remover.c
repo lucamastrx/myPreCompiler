@@ -1,59 +1,51 @@
 #include "comment_remover.h"
 
-int comments_remover(char *line, int length, Statistics *statistics_data, int *in_multiline_comment, int *in_string) {
+bool remove_comments(char *line, size_t length, CommentState *state) {
+    bool had_comment = false;
+    char open_quote = '\0'; /* '"' or '\'' while inside a literal */
 
-    int comment_line = 0;
-
-    for (int i = 0; i < length; i++) {
-        char c = line[i];
+    for (size_t i = 0; i < length; i++) {
+        char current = line[i];
         char next = (i + 1 < length) ? line[i + 1] : '\0';
 
-        // Gestione stringhe: ignorare commenti dentro virgolette
-        if (c == '"' && (i == 0 || line[i - 1] != '\\')) {
-            *in_string = !(*in_string);
-        }
-
-        if (*in_string) {
-            continue;
-        }
-
-        // Se già dentro commento multi-riga
-        if (*in_multiline_comment) {
-            comment_line = 1;
-            if (c == '*' && next == '/') {
+        /* Inside a block comment: blank everything up to the closing marker. */
+        if (state->in_block_comment) {
+            had_comment = true;
+            if (current == '*' && next == '/') {
                 line[i] = line[i + 1] = ' ';
-                *in_multiline_comment = 0;
-                i++; // salta '/'
-            } else if (c != '\n') {
+                state->in_block_comment = false;
+                i++;
+            } else {
                 line[i] = ' ';
             }
             continue;
         }
 
-        // Commento singola riga: //
-        if (c == '/' && next == '/') {
-            comment_line = 1;
-            for (int j = i; j < length; j++) {
-                if (line[j] != '\n') {
-                    line[j] = ' ';
-                }
+        /* Inside a string or character literal: comment markers are text. */
+        if (open_quote != '\0') {
+            if (current == '\\') {
+                i++; /* skip the escaped character */
+            } else if (current == open_quote) {
+                open_quote = '\0';
             }
-            break;
+            continue;
         }
 
-        // Inizio commento multi-riga: /*
-        if (c == '/' && next == '*') {
-            comment_line = 1;
+        if (current == '"' || current == '\'') {
+            open_quote = current;
+        } else if (current == '/' && next == '/') {
+            /* Line comment: blank the rest of the line. */
+            for (size_t j = i; j < length; j++) {
+                line[j] = ' ';
+            }
+            return true;
+        } else if (current == '/' && next == '*') {
             line[i] = line[i + 1] = ' ';
-            *in_multiline_comment = 1;
-            i++; // salta '*'
+            state->in_block_comment = true;
+            had_comment = true;
+            i++;
         }
     }
 
-    // Se è stata trovata una qualsiasi forma di commento nella riga, incrementa il contatore
-    if (comment_line) {
-        statistics_data->num_deleted_lines += 1;
-    }
-
-    return 0;
+    return had_comment;
 }

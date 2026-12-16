@@ -1,80 +1,89 @@
 #include "cli.h"
 
+#include <string.h>
+
+#include "utils/utils.h"
+
+/*
+ * Stores @p value into @p slot, rejecting empty values and duplicates.
+ * @p option is the flag as typed by the user, @p what describes the value.
+ */
+static int set_option(const char **slot, const char *value, const char *option, const char *what) {
+    if (value == NULL || value[0] == '\0') {
+        print_error("option '%s' requires a file name", option);
+        return -1;
+    }
+    if (*slot != NULL) {
+        print_error("more than one %s specified", what);
+        return -1;
+    }
+    *slot = value;
+    return 0;
+}
+
 int parse_arguments(int argc, char *argv[], ProgramOptions *options) {
-    // Inizializzazione con valori di default
     options->input_file = NULL;
     options->output_file = NULL;
-    options->verbose = 0;
+    options->verbose = false;
+    options->show_help = false;
 
-    // Caso 1: solo nome file (senza opzioni)
-    if (argc == 2 && argv[1][0] != '-') {
-        options->input_file = strdup(argv[1]);
-        return 0;
-    }
-
-    // Parsing delle opzioni
     for (int i = 1; i < argc; i++) {
-        // Opzione -i o --in
-        if (strcmp(argv[i], "-i") == 0 || strcmp(argv[i], "--in") == 0) {
-            if (++i >= argc) return -1;  // Manca il valore
-            options->input_file = strdup(argv[i]);
+        const char *arg = argv[i];
+        int status = 0;
+
+        if (strcmp(arg, "-h") == 0 || strcmp(arg, "--help") == 0) {
+            options->show_help = true;
+            return 0;
+        } else if (strcmp(arg, "-v") == 0 || strcmp(arg, "--verbose") == 0) {
+            options->verbose = true;
+        } else if (strcmp(arg, "-i") == 0 || strcmp(arg, "--in") == 0) {
+            const char *value = (i + 1 < argc) ? argv[++i] : NULL;
+            status = set_option(&options->input_file, value, arg, "input file");
+        } else if (strncmp(arg, "--in=", 5) == 0) {
+            status = set_option(&options->input_file, arg + 5, "--in", "input file");
+        } else if (strcmp(arg, "-o") == 0 || strcmp(arg, "--out") == 0) {
+            const char *value = (i + 1 < argc) ? argv[++i] : NULL;
+            status = set_option(&options->output_file, value, arg, "output file");
+        } else if (strncmp(arg, "--out=", 6) == 0) {
+            status = set_option(&options->output_file, arg + 6, "--out", "output file");
+        } else if (arg[0] == '-' && arg[1] != '\0') {
+            print_error("unknown option '%s'", arg);
+            status = -1;
+        } else {
+            /* Positional argument: the input file. */
+            status = set_option(&options->input_file, arg, arg, "input file");
         }
-        // Opzione --in=value
-        else if (strncmp(argv[i], "--in=", 5) == 0) {
-            options->input_file = strdup(argv[i] + 5);
-        }
-        // Opzione -o o --out
-        else if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--out") == 0) {
-            if (++i >= argc) return -1;  // Manca il valore
-            options->output_file = strdup(argv[i]);
-        }
-        // Opzione --out=value
-        else if (strncmp(argv[i], "--out=", 6) == 0) {
-            options->output_file = strdup(argv[i] + 6);
-        }
-        // Opzione verbose
-        else if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--verbose") == 0) {
-            options->verbose = 1;
-        }
-        // Argomento non riconosciuto
-        else {
+
+        if (status != 0) {
             return -1;
         }
     }
 
-    // Verifica che l'input sia stato specificato
-    return (options->input_file != NULL) ? 0 : -1;
+    if (options->input_file == NULL) {
+        print_error("no input file specified");
+        return -1;
+    }
+    return 0;
 }
 
-void show_help(const char *program_name) {
-    fprintf(stderr, "Utilizzo:\n");
-    fprintf(stderr, "  %s <file_input>\n", program_name);
-    fprintf(stderr, "  %s -i <file_input> [-o <file_output>] [-v]\n", program_name);
-    fprintf(stderr, "\nOpzioni:\n");
-    fprintf(stderr, "  -i, --in <file>    Specifica il file di input (obbligatorio)\n");
-    fprintf(stderr, "  -o, --out <file>   Specifica il file di output (stdout se omesso)\n");
-    fprintf(stderr, "  -v, --verbose      Attiva output verboso con statistiche\n");
+const char *program_basename(const char *argv0) {
+    const char *slash = strrchr(argv0, '/');
+    return (slash != NULL) ? slash + 1 : argv0;
 }
 
-void cleanup_options(ProgramOptions *options) {
-    // 1. Controllo se il puntatore alla struttura è valido
-    if (options == NULL) {
-        return;  // Niente da liberare
-    }
-
-    // 2. Libera input_file se allocato e azzera il puntatore
-    if (options->input_file != NULL) {
-        free(options->input_file);
-        options->input_file = NULL;  // Evita dangling pointer
-    }
-
-    // 3. Libera output_file se allocato e azzera il puntatore
-    if (options->output_file != NULL) {
-        free(options->output_file);
-        options->output_file = NULL;  // Evita dangling pointer
-    }
-
-    // 4. Resetta il campo verbose
-    options->verbose = 0;
+void print_usage(FILE *stream, const char *program_name) {
+    fprintf(stream,
+            "Usage:\n"
+            "  %s [-v] <input.c>\n"
+            "  %s -i <input.c> [-o <output>] [-v]\n"
+            "\n"
+            "Resolves #include directives, removes comments and checks variable\n"
+            "names of a C source file.\n"
+            "\n"
+            "Options:\n"
+            "  -i, --in <file>    input C file (required)\n"
+            "  -o, --out <file>   output file (default: stdout)\n"
+            "  -v, --verbose      print processing statistics to stderr\n"
+            "  -h, --help         show this help and exit\n",
+            program_name, program_name);
 }
-

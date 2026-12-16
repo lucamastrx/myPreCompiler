@@ -1,22 +1,31 @@
-#ifndef COMMENTS_REMOVER_H
-#define COMMENTS_REMOVER_H
+/**
+ * @file comment_remover.h
+ * @brief Removal of C comments, one line at a time.
+ */
+#ifndef COMMENT_REMOVER_H
+#define COMMENT_REMOVER_H
 
-#include "../statistics/statistics.h"
+#include <stdbool.h>
+#include <stddef.h>
 
+/** @brief State that must survive between consecutive lines of a file. */
+typedef struct {
+    bool in_block_comment; /**< Inside a block comment opened on a previous line. */
+} CommentState;
 
 /**
- * Rimuove i commenti da una riga di codice C, modificando la riga in-place.
- * Sostituisce i caratteri dei commenti con spazi e aggiorna le statistiche.
- * 
- * @param line Riga di codice da elaborare.
- * @param length Lunghezza della riga.
- * @param stats Puntatore alla struttura statistica (può essere NULL).
- * @param in_multiline_comment Stato: 1 se si è dentro un commento blocco.
- * @param in_string Stato: 1 se si è dentro una stringa.
- * 
- * @return 0 in caso di successo.
+ * @brief Blanks out every comment in @p line, in place.
+ *
+ * Comment characters are replaced by spaces so that the column of the
+ * remaining code does not change. Both line comments and block comments
+ * (also spanning several lines, tracked through @p state) are handled.
+ * Comment markers inside string and character literals are ignored.
+ *
+ * @param line    the line to clean (not necessarily NUL-terminated)
+ * @param length  number of characters in @p line, newline excluded
+ * @param state   comment state carried over from the previous line
+ * @return true if the line contained (part of) a comment.
  */
-int comments_remover(char *line, int length, Statistics *stats, int *in_multiline_comment, int *in_string);
+bool remove_comments(char *line, size_t length, CommentState *state);
 
-
-#endif
+#endif /* COMMENT_REMOVER_H */

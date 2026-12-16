@@ -1,122 +1,91 @@
 #include "statistics.h"
 
-// funzione per aggiungere un errore alla lista
-void errors_add(Statistics *statistics_data, int line, const char *filename, char *var) {
-    Errors *p = statistics_data->errors_list; // puntatore alla lista degli errori
-    
-    // alloca la memoria per il nuovo errore
-    Errors *new = SAFEMALLOC(sizeof(Errors));
-    new->name = SAFEMALLOC(strlen(filename)+1);
-    new->var = SAFEMALLOC(strlen(var)+1);
-    
-    // copia nel nuovo errore i riferimenti di filename e riga
-    strncpy(new->name, filename, strlen(filename)+1);
-    new->name[strlen(filename)] = '\0'; // assicura che la stringa sia terminata correttamente
-    strncpy(new->var, var, strlen(var)+1);
-    new->var[strlen(var)] = '\0';
-    new->line = line;
-    new->e = NULL;
+#include <stdlib.h>
+#include <string.h>
 
-    // aggiunge il nuovo errore alla coda della lista errors_list
-    if (statistics_data->errors_list == NULL) {
-        // se la lista è vuota aggiunge il nuovo valore
-        statistics_data->errors_list = new;
+#include "utils/utils.h"
+
+void statistics_init(Statistics *stats) {
+    memset(stats, 0, sizeof(*stats));
+}
+
+void statistics_add_error(Statistics *stats, const char *filename, int line,
+                          const char *identifier, const char *reason) {
+    IdentifierError *error = SAFE_MALLOC(sizeof(*error));
+    error->filename = SAFE_STRDUP(filename);
+    error->line = line;
+    error->identifier = SAFE_STRDUP(identifier);
+    error->reason = reason;
+    error->next = NULL;
+
+    if (stats->errors_tail == NULL) {
+        stats->errors = error;
     } else {
-        // cerca l'ultimo elemento della coda e ci aggiunge il nuovo valore
-        while (p->e != NULL) {
-            p = p->e;
-        }
-        p->e = new;        
+        stats->errors_tail->next = error;
     }
+    stats->errors_tail = error;
 }
 
-// funzione per aggiungere un file conle respiettive informazioni alla lista
-void files_info_add(Statistics *statistics_data, const char *filename, size_t size){
-    Fileinfo *p = statistics_data->files_info; // puntatore alla lista degli errori
-    
-    // alloca la memoria per il nuovo errore
-    Fileinfo *new = SAFEMALLOC(sizeof(Fileinfo));
-    new->name = SAFEMALLOC(strlen(filename)+1);
-    
-    int num_line = get_line_count(filename);
-    // copia nel nuovo errore i riferimenti di filename e riga
-    strncpy(new->name, filename, strlen(filename)+1);
-    new->name[strlen(filename)] = '\0'; // assicura che la stringa sia terminata correttamente
+void statistics_add_included_file(Statistics *stats, const char *path, int lines, long size) {
+    IncludedFile *file = SAFE_MALLOC(sizeof(*file));
+    file->path = SAFE_STRDUP(path);
+    file->lines = lines;
+    file->size = size;
+    file->next = NULL;
 
-    if (size <= 0) {
-        num_line = 0; // se la dimensione è zero, non ha senso avere righe
-    }
-    new->num_line = num_line;
-    new->size = size;
-    new->fi = NULL;
-
-    // aggiunge il nuovo errore alla coda della lista errors_list
-    if (statistics_data->files_info == NULL) {
-        // se la lista è vuota aggiunge il nuovo valore
-        statistics_data->files_info = new;
+    if (stats->included_tail == NULL) {
+        stats->included_files = file;
     } else {
-        // cerca l'ultimo elemento della coda e ci aggiunge il nuovo valore
-        while (p->fi != NULL) {
-            p = p->fi;
-        }
-        p->fi = new;
+        stats->included_tail->next = file;
     }
+    stats->included_tail = file;
 }
 
-// stampa a video le statistiche sulle variabili controllate
-void statistics_print(Statistics *statistics_data) {
-    Errors *head_e; // primo errore nella lista
-    Fileinfo *head_fi; // primo file della lista
-    head_e = statistics_data->errors_list;
-    head_fi = statistics_data->files_info;
-    
-    fprintf(stderr, "Variabili controllate: " BOLD "%d" RESET "\n", statistics_data->totals);
-    fprintf(stderr, "Variabili sbagliate: " BOLD "%d" RESET "\n", statistics_data->total_errors);
-    while (head_e != NULL) {
-        fprintf(stderr, "\t " RED "errore" RESET " in %s riga %d variable %s" RESET "\n", head_e->name, head_e->line, head_e->var);
-        // passa all'errore successivo    
-        head_e = head_e->e;
+void statistics_print(const Statistics *stats, FILE *stream) {
+    const char *bold = color(stream, ANSI_BOLD);
+    const char *red = color(stream, ANSI_RED);
+    const char *green = color(stream, ANSI_GREEN);
+    const char *reset = color(stream, ANSI_RESET);
+
+    fprintf(stream, "%s=== myPreCompiler statistics ===%s\n", bold, reset);
+
+    fprintf(stream, "Variables checked        : %s%d%s\n", bold, stats->checked_variables, reset);
+    fprintf(stream, "Invalid variable names   : %s%d%s\n", bold, stats->invalid_variables, reset);
+    for (const IdentifierError *e = stats->errors; e != NULL; e = e->next) {
+        fprintf(stream, "    %s%s:%d:%s '%s' (%s)\n", red, e->filename, e->line, reset,
+                e->identifier, e->reason);
     }
-    fprintf(stderr, "Numero di righe di commento eliminate: " BOLD "%d" RESET "\n", statistics_data->num_deleted_lines);
-    fprintf(stderr, "Numero di file inclusi: " BOLD "%d" RESET "\n", statistics_data->num_included_files);
-    while (head_fi != NULL) {
-        fprintf(stderr, "\t " GREEN "file incluso:" RESET " %s numero di righe: %d dimensione: %zu\n", head_fi->name, head_fi->num_line, head_fi->size);
-        // passa al file successivo    
-        head_fi = head_fi->fi;
+
+    fprintf(stream, "Comment lines removed    : %s%d%s\n", bold, stats->removed_comment_lines, reset);
+
+    fprintf(stream, "Included files           : %s%d%s\n", bold, stats->included_file_count, reset);
+    for (const IncludedFile *f = stats->included_files; f != NULL; f = f->next) {
+        fprintf(stream, "    %s%s%s: %d lines, %ld bytes\n", green, f->path, reset, f->lines, f->size);
     }
-    fprintf(stderr, "Numero di righe del file input: " BOLD "%d" RESET "\n", statistics_data->num_line_file_input);
-    fprintf(stderr, "Dimensione del file di input: " BOLD "%zu" RESET "\n", statistics_data->size_input);
-    fprintf(stderr, "Numero di righe del file output: " BOLD "%d" RESET "\n", statistics_data->num_line_file_output);
-    fprintf(stderr, "Dimensione del file di output: " BOLD "%zu" RESET "\n", statistics_data->size_output);
+
+    fprintf(stream, "Input  (before)          : %s: %d lines, %ld bytes\n", stats->input_path,
+            stats->input_lines, stats->input_size);
+    fprintf(stream, "Output (after)           : %d lines, %ld bytes\n", stats->output_lines,
+            stats->output_size);
 }
 
-void cleanup_stat(Statistics *statistics_data) {
-    // Controllo se il puntatore alla struttura è valido
-    if (statistics_data == NULL) {
-        return;
+void statistics_free(Statistics *stats) {
+    IdentifierError *error = stats->errors;
+    while (error != NULL) {
+        IdentifierError *next = error->next;
+        free(error->filename);
+        free(error->identifier);
+        free(error);
+        error = next;
     }
 
-    Errors *current = statistics_data->errors_list;
-
-    // scorro tutta la lista
-    while (current != NULL) {
-        Errors *next = current->e;
-
-        // libera le stringhe name e var se allocate
-        free(current->name); // ok anche se è NULL
-        free(current->var); // ok anche se è NULL
-
-        // libera il nodo corrente
-        free(current);
-
-        // passa al prossimo nodo
-        current = next;
+    IncludedFile *file = stats->included_files;
+    while (file != NULL) {
+        IncludedFile *next = file->next;
+        free(file->path);
+        free(file);
+        file = next;
     }
 
-    // azzera il puntatore alla lista e i campi numerici
-    statistics_data->errors_list = NULL;
-    statistics_data->totals = 0;
-    statistics_data->total_errors = 0;
-    statistics_data->num_included_files = 0;
-    statistics_data->num_deleted_lines = 0;
+    statistics_init(stats);
 }

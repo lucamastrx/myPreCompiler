@@ -1,41 +1,65 @@
-#ifndef FILE_UTILS_H
-#define FILE_UTILS_H
+/**
+ * @file utils.h
+ * @brief Shared helpers: checked allocation, file inspection, regex
+ *        compilation and colored diagnostics.
+ */
+#ifndef UTILS_H
+#define UTILS_H
 
+#include <regex.h>
 #include <stdbool.h>
-#include <string.h>
+#include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
-#include <errno.h>	
-#include <unistd.h>   // ftruncate, fileno
-#include <sys/stat.h> 
+#include <string.h>
 
-#define BUFFER_SIZE 1024
-#define MAX_COPIE 100
-#define MAX_LUNGHEZZA 256
-
-#define RED     "\x1b[31m"
-#define GREEN   "\x1b[32m"
-#define BOLD    "\x1b[1m"
-#define RESET   "\x1b[0m"
+/* ANSI escape sequences. Use them through color(), which disables them
+ * when the output is not a terminal or when NO_COLOR is set. */
+#define ANSI_RED   "\x1b[31m"
+#define ANSI_GREEN "\x1b[32m"
+#define ANSI_BOLD  "\x1b[1m"
+#define ANSI_RESET "\x1b[0m"
 
 /**
- * @brief funzione per avere sempre una malloc sicura, in caso di errore esce con `EXIT_FAILURE`
- * e stmpa su stderr la riga che causa errore e quanto deve allocare `n`
- * @param n dimensione da allocare
- * @param line 
- * @return il puntatore alla zona di memoria allocata
+ * @brief malloc() wrapper that aborts the program when memory runs out.
+ *
+ * Use it through the SAFE_MALLOC macro, which records the call site.
  */
-void* safe_malloc(size_t n, unsigned long line);
-#define SAFEMALLOC(n) safe_malloc(n, __LINE__)
+void *safe_malloc(size_t size, const char *file, int line);
+#define SAFE_MALLOC(size) safe_malloc((size), __FILE__, __LINE__)
 
 /**
- * @brief Restituisce il numero di righe in un file già aperto.
- *
- * @param file Puntatore a FILE già aperto (in lettura).
- * @return Numero di righe trovate, oppure (size_t)-1 in caso di errore.
- *
- * @note La posizione del file viene ripristinata al termine.
+ * @brief Returns a heap-allocated copy of the first @p length bytes of
+ *        @p src, always NUL-terminated. Aborts when memory runs out.
  */
-int get_line_count(const char* filename);
+char *safe_strndup(const char *src, size_t length, const char *file, int line);
+#define SAFE_STRNDUP(src, length) safe_strndup((src), (length), __FILE__, __LINE__)
+#define SAFE_STRDUP(src) safe_strndup((src), strlen(src), __FILE__, __LINE__)
 
-#endif
+/**
+ * @brief Returns @p ansi_code when colored output is enabled for
+ *        @p stream, an empty string otherwise.
+ */
+const char *color(FILE *stream, const char *ansi_code);
+
+/** @brief Prints "error: <message>" to stderr (printf-style). */
+void print_error(const char *format, ...) __attribute__((format(printf, 1, 2)));
+
+/**
+ * @brief Counts the lines of a file. A final line without a trailing
+ *        newline is counted; an empty file has 0 lines.
+ * @return the number of lines, or -1 if the file cannot be read.
+ */
+int count_lines(const char *path);
+
+/**
+ * @brief Returns the size of a file in bytes, or -1 on error (errno is set).
+ */
+long file_size(const char *path);
+
+/**
+ * @brief Compiles an extended regular expression. Patterns are constants
+ *        of this program, so a failure is a bug: the program aborts.
+ */
+void compile_regex(regex_t *regex, const char *pattern);
+
+#endif /* UTILS_H */

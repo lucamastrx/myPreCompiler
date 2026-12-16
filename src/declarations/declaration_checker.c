@@ -1,330 +1,328 @@
 #include "declaration_checker.h"
 
-/* pulisce una eventuale variabile dagli spazi e * iniziali 
- * ed eliminando il resto dopo un eventuale segno di =
- * resstituisce la variabile pulita*/
-char * clean_var(char * var_name) {
-    char *new_var_name; 
-    new_var_name = var_name;
-    int realstart = 0;
-    for (size_t i = 0; i < strlen(new_var_name); i++) {
-        if ((new_var_name[i] != ' ') && (new_var_name[i] != '*')) {
-            realstart = i;
-            break;
-        }
-    }
-    new_var_name = new_var_name + realstart;
-    for (size_t i = 0; i < strlen(new_var_name); i++) {
-        if (new_var_name[i] == '='){
-            new_var_name[i] = '\0';
-            break;
-        }
-    }
-    return new_var_name;
-}
+#include <ctype.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
 
-/* riceve in input la variabile e 
- * controlla se la stringa passata è una variabile valida
- * cioè se rispetta le regole: 
- * 1. parola unica
- * 2. può contenere solo lettere, numeri, underscore
- * 3. non è un keyword C
- * 4. la prima lettera non è un numero
- * se si ritorna V_OK
- * altrimenti V_ERROR_...*/
-int var_valid(char *var_name, Statistics *statistics_data, int add_error) {
-    static int compiled = 0;
-    static regex_t spaces;
-    static regex_t word;
-    static regex_t keyword;
-    static regex_t notWord;
-    size_t max_num_regex_groups = 10; // massimo numero di gruppi nelle re
-    regmatch_t re_groups[max_num_regex_groups]; // contiene i matched groups
-    //se non sono state ancora compilate, compila le necessarie regular expression
-    if (compiled == 0) {
-        compiled = 1;
-        regcomp(&spaces, "\\s+", REG_EXTENDED);
-        regcomp(&word, "^\\w+$", REG_EXTENDED);
-        regcomp(&keyword, C_KEYWORDS, REG_EXTENDED);
-        regcomp(&notWord, "\\W", REG_EXTENDED);
-    }
+#include "utils/utils.h"
 
-    char *new_var_name = SAFEMALLOC(strlen(var_name) + 1);
-    char *xnew_var_name = new_var_name;
-    strcpy(new_var_name, var_name);
-    int realstart = 0;
-    for (size_t i = 0; i < strlen(new_var_name); i++) {
-        if ((new_var_name[i] != ' ') && (new_var_name[i] != '*')) {
-            realstart = i;
-            break;
-        }
-    }
-    new_var_name = new_var_name + realstart;
-    for (size_t i = 0; i < strlen(new_var_name); i++) {
-        if (new_var_name[i] == '='){
-            new_var_name[i] = '\0';
-            break;
-        }
-    }
-
-    // stiamo esaminando una nuova variabile, quindi viene aggiunta alla statistica
-    if (add_error == 0) {
-        statistics_data->totals++;
-    }
-    
-    // se contiene spazi
-    if (!regexec(&spaces, new_var_name, max_num_regex_groups, re_groups, 0)) {
-        if (add_error == 0) {
-            statistics_data->total_errors++;
-        }
-        free(xnew_var_name);
-        return V_ERROR_SPACE;
-    }
-
-    // sex contiene caratteri non validi
-    if (regexec(&word, new_var_name, max_num_regex_groups, re_groups, 0)) {
-        if (add_error == 0) {
-            statistics_data->total_errors++;
-        }
-        free(xnew_var_name);
-        return V_ERROR_NOTALNUM;
-    }
-
-    // se è una keyword
-    if (!regexec(&keyword, new_var_name, max_num_regex_groups, re_groups, 0)) {
-        if (add_error == 0) {
-            statistics_data->total_errors++;
-        }
-        free(xnew_var_name);
-        return V_ERROR_KEYWORD_USED;
-    }
-
-    // se il primo carattere è un numero
-    if (isdigit(new_var_name[0])){
-        if (add_error == 0) {
-            statistics_data->total_errors++;
-        }
-        free(xnew_var_name);
-        return V_ERROR_START_WITH_DIGIT;
-    }
-
-    if (!regexec(&notWord, new_var_name, max_num_regex_groups, re_groups, 0)) {
-        if (add_error == 0) {
-            statistics_data->total_errors++;
-        }
-        free(xnew_var_name);
-        return V_ERROR_NOTALNUM;
-    }
-    // se ad_error
-    free(xnew_var_name);
-    return V_OK;
-
-}
-
-/* Prende in input una riga di codice e cerca al suo interno una variabile
- * se la trova la passa a var_valid 
+/*
+ * Regular expressions (POSIX extended syntax).
+ *
+ * Note: without REG_NEWLINE, '.' and negated bracket expressions also match
+ * '\n', which lets TYPEDEF_STRUCT_RE recognize definitions spanning
+ * several lines when it is applied to the rest of the file.
  */
-void find_var(known_types *kt, char *line, int line_lenght, Statistics *statistics_data, char *filename, int line_num, int add_error) {
-    int end_with_a_semicolon;
-    size_t max_num_regex_groups = 10;
-    regmatch_t re_groups[max_num_regex_groups];
-    regmatch_t re_groups2[max_num_regex_groups];
-    
-    // Alloca un buffer temporaneo null-terminato
-    // e ci copia dentro la linea da esaminare
-    char *line_copy = SAFEMALLOC(line_lenght + 1);
-    
-    strncpy(line_copy, line, line_lenght);
-    line_copy[line_lenght] = '\0';  // Termina la stringa
 
-    // crea due variabili che serviranno per le copie della riga per l'uso successivo di `strtok` 
-    char *source;
-    char *rsource = SAFEMALLOC(strlen(line_copy) + 1);
-    
-    char *tsource = SAFEMALLOC(strlen(line_copy) + 1);
-    
+/* A declaration: one or more type keywords, then the declared name(s).
+ * User-defined types are inserted between HEAD and TAIL. Capture groups:
+ * 1-3 = type prefix, 4 = declared name(s). */
+#define DECLARATION_RE_HEAD                                                       \
+    "[[:space:]]*(((typedef|register|volatile|void|_Bool|complex|_Complex|auto|" \
+    "const|static|struct|unsigned|long|short|int|float|char|double|[[:alnum:]_]+_t"
+#define DECLARATION_RE_TAIL ")*)*[ *])*([^;[()]*[^ ();[])"
+#define DECLARATION_NAME_GROUP 4
 
-    // return 0 se c'è match, REG_NOMATCH per failure 
-    end_with_a_semicolon = regexec(&kt->semicolon, line_copy, max_num_regex_groups, re_groups, 0);
-    
-    strcpy(rsource, line_copy);
+/* typedef <type> <name>;  ->  group 1 = name */
+#define TYPEDEF_RE "^[ \t]*typedef[[:space:]]+[[:alnum:]_]+[[:space:]]+\\**(.+);"
 
-    // end_with_a_semicolon è 0 se line_copy cotiene un carattere ;     
-    if (end_with_a_semicolon == 0) {
-        source = strtok(rsource, ";");
+/* struct <tag> {  ->  group 2 = tag */
+#define STRUCT_RE "^[ \t]*(struct)[[:space:]]*\\**[[:space:]]+(.*[^ ])[[:space:]]*\\{"
 
-        while (source != NULL) {
-            strcpy(tsource, source);
-            strcat(tsource, ";");
+/* [typedef] struct [<tag>] { ... } <name>;  ->  group 3 = tag (optional), group 4 = name */
+#define TYPEDEF_STRUCT_RE                                                          \
+    "^[ \t]*(typedef)*[[:space:]]*(struct)[[:space:]]*\\**[[:space:]]*([^{}]*[^ ])?" \
+    "[[:space:]]*\\{[^}]*\\}[[:space:]]*([^{};]*[^ ])[[:space:]]*;"
 
-            if (regexec(&kt->ctypes, tsource, max_num_regex_groups, re_groups, 0) == 0) {
-                // se è stata identificata una variabile il nome della variabile si trova nel gruppo 4
-                for (int g = 0; g < max_num_regex_groups; g++) {
-                    if (re_groups[g].rm_so == (size_t)-1)
-                        break;
+#define MAX_GROUPS 10
 
-                    if (g == 4) {
-                        char var_name[strlen(source) + 1];
-                        strcpy(var_name, source);
-                        var_name[re_groups[g].rm_eo] = 0;
+/* Reserved words of the C language (C11 + C23 typeof). */
+static const char *const C_KEYWORDS[] = {
+    "auto",       "break",     "case",           "char",          "const",
+    "continue",   "default",   "do",             "double",        "else",
+    "enum",       "extern",    "float",          "for",           "goto",
+    "if",         "inline",    "int",            "long",          "register",
+    "restrict",   "return",    "short",          "signed",        "sizeof",
+    "static",     "struct",    "switch",         "typedef",       "typeof",
+    "typeof_unqual", "union",  "unsigned",       "void",          "volatile",
+    "while",      "_Alignas",  "_Alignof",       "_Atomic",       "_Bool",
+    "_Complex",   "_Generic",  "_Imaginary",     "_Noreturn",     "_Static_assert",
+    "_Thread_local",
+};
 
-                        if (!regexec(&kt->has_comma_re, var_name, max_num_regex_groups, re_groups2, 0)) {
-                            // split e richiama se stessa
-                            char *source;
-                            char *rsource = SAFEMALLOC(strlen(var_name) + 1);
-                            strcpy(rsource, var_name+re_groups[g].rm_so);
-                            // char *rsource = SAFEMALLOC(strlen(var_name) + 1);
-                            // int result = V_OK;
-                            source = strtok(rsource, ",");
-                            while (source != NULL) {
-                                if (var_valid(source, statistics_data, add_error) != V_OK) {
-                                    errors_add(statistics_data, line_num, filename, clean_var(source));
-                                }
-                                source = strtok(NULL, ","); 
-                            }
-                            return;
-                        }
+typedef enum {
+    NAME_OK,
+    NAME_EMPTY,
+    NAME_HAS_WHITESPACE,
+    NAME_INVALID_CHARACTER,
+    NAME_IS_KEYWORD,
+    NAME_STARTS_WITH_DIGIT,
+} NameStatus;
 
-                        if (var_valid(var_name + re_groups[g].rm_so, statistics_data, add_error) != V_OK) {
-                            // se non è valida aggiunge l'errore
-                            errors_add(statistics_data, line_num, filename, clean_var(var_name + re_groups[g].rm_so));
-                        }
-                    }
-                }
-            }
-            source = strtok(NULL, ";");
+static const char *name_status_reason(NameStatus status) {
+    switch (status) {
+    case NAME_EMPTY:             return "empty name";
+    case NAME_HAS_WHITESPACE:    return "contains whitespace";
+    case NAME_INVALID_CHARACTER: return "contains invalid characters";
+    case NAME_IS_KEYWORD:        return "reserved keyword";
+    case NAME_STARTS_WITH_DIGIT: return "starts with a digit";
+    case NAME_OK:                break;
+    }
+    return "valid";
+}
+
+static bool is_keyword(const char *name) {
+    for (size_t i = 0; i < sizeof(C_KEYWORDS) / sizeof(C_KEYWORDS[0]); i++) {
+        if (strcmp(name, C_KEYWORDS[i]) == 0) {
+            return true;
         }
     }
-
-    // Libera risorse
-    free(line_copy);
-    free(rsource);
-    free(tsource);
+    return false;
 }
 
-// Compila tutte le regular expression utilizzate in find_var
-void compile_types(known_types *kt) {
-    char *complete;
-
-    if (kt->first == NULL) {
-        kt->first = SAFEMALLOC(strlen(FIRST_RE)+1);
-        kt->last = SAFEMALLOC(strlen(SECOND_RE)+1);
-        strcpy(kt->first, FIRST_RE);
-        strcpy(kt->last, SECOND_RE);
-        kt->types = SAFEMALLOC(1);
-        strcpy(kt->types, "");
-        complete = SAFEMALLOC(strlen(kt->first)+strlen(kt->last)+strlen(kt->types));
-        complete[0] = 0;
-        strcat(complete, kt->first);
-        strcat(complete, kt->last);
-        strcat(complete, kt->types);
-        regcomp(&kt->semicolon, ";", REG_EXTENDED);
-        regcomp(&kt->ctypes, complete, REG_EXTENDED);
-        regcomp(&kt->typedef_re, TYPEDEF_RE, REG_EXTENDED);
-        regcomp(&kt->typedef_struct_re, TYPEDEF_STRUCT_RE, REG_EXTENDED);
-        regcomp(&kt->struct_re, STRUCT_RE, REG_EXTENDED);
-        regcomp(&kt->has_struct_re, HAS_STRUCT_RE, REG_EXTENDED);
-        regcomp(&kt->has_comma_re, HAS_COMMA_RE, REG_EXTENDED);
-        regcomp(&kt->has_equal_re, HAS_EQUAL_RE, REG_EXTENDED);
-        free(complete);
+/* Applies the C rules for identifiers to @p name. */
+static NameStatus validate_name(const char *name) {
+    if (name[0] == '\0') {
+        return NAME_EMPTY;
     }
-}
-
-// Ricompila le regular expression in base ai nuovi types
-void update_types(known_types *kt, char *new_types) {
-    char *complete;
-    
-    free(kt->types);
-
-    kt->types = new_types;
-    
-    complete = SAFEMALLOC(strlen(kt->first)+strlen(kt->last)+strlen(kt->types));
-    complete[0] = 0;
-    strcat(complete, kt->first);
-    strcat(complete, kt->types);
-    strcat(complete, kt->last);
-    regfree(&kt->ctypes);
-    regcomp(&kt->ctypes, complete, REG_EXTENDED);
-    free(complete);
-}
-
-// conta il numero di righe nel risultato di una regex
-// utile per stabilire la giusta riga in un typedef struct multiriga
-int count_lf(char*buffer, size_t stop){
-    int num_lf = 0; 
-    for (size_t i = 0; i < stop; i++) {
-        if (buffer[i] == '\n') {
-            num_lf += 1;
+    for (const char *c = name; *c != '\0'; c++) {
+        if (isspace((unsigned char)*c)) {
+            return NAME_HAS_WHITESPACE;
         }
     }
-    return num_lf;    
-}
-void add_type(int g, regmatch_t *re_groups, char *buffer, known_types *kt, Statistics *statistics_data, int line_num, char *filename, int add_error) {
-    char *new_types;
-    char var_name[re_groups[g].rm_eo - re_groups[g].rm_so + 1];
-    
-    strncpy(var_name, buffer + re_groups[g].rm_so, re_groups[g].rm_eo - re_groups[g].rm_so);
-    var_name[re_groups[g].rm_eo - re_groups[g].rm_so] = 0;
-    new_types = SAFEMALLOC(strlen(kt->types) + 1 + strlen(var_name) + 1);
-    new_types[0] = 0;
-    strcat(new_types, kt->types);
-    strcat(new_types, "|");
-    strcat(new_types, var_name);
-    if (var_valid(var_name, statistics_data, add_error) != V_OK) {
-        // se non è valida aggiunge l'errore a meno che non sia solo un check
-        if (add_error == 0) {
-            errors_add(statistics_data, line_num + count_lf(buffer, re_groups[g].rm_eo), filename, clean_var(var_name));
+    for (const char *c = name; *c != '\0'; c++) {
+        if (!isalnum((unsigned char)*c) && *c != '_') {
+            return NAME_INVALID_CHARACTER;
         }
-    } else {
-        update_types(kt, new_types);
     }
-    // free(new_types);
-    return;
+    if (is_keyword(name)) {
+        return NAME_IS_KEYWORD;
+    }
+    if (isdigit((unsigned char)name[0])) {
+        return NAME_STARTS_WITH_DIGIT;
+    }
+    return NAME_OK;
 }
 
-// Aggiunge a kt gli eventuali typedef torvati e ricompila kt
-void eventually_add_type(known_types *kt, char *buffer, char *all_buffer, Statistics *statistics_data, int line_num, char *filename, int add_error) {
-    size_t max_num_regex_groups = 10;
-    regmatch_t re_groups[max_num_regex_groups];
-    int is_typedef = 0;
-    int is_struct = 0;
-    int row_type = 0;
-    add_error = 1;
-
-    if (!regexec(&kt->typedef_re, all_buffer, max_num_regex_groups, re_groups, 0)){
-        is_typedef = V_IS_TYPEDEF;
+/*
+ * Reduces a declarator such as "  *count = 0 " to the bare name "count":
+ * skips leading whitespace and pointer stars, drops the initializer and
+ * trims trailing whitespace. Works in place and returns a pointer into
+ * @p declarator.
+ */
+static char *clean_name(char *declarator) {
+    while (*declarator == '*' || isspace((unsigned char)*declarator)) {
+        declarator++;
     }
-    if (!regexec(&kt->has_struct_re, all_buffer, max_num_regex_groups, re_groups, 0)){
-        is_struct = V_IS_STRUCT;
+
+    char *initializer = strchr(declarator, '=');
+    if (initializer != NULL) {
+        *initializer = '\0';
     }
-    
 
-    row_type = is_typedef + is_struct;
+    size_t length = strlen(declarator);
+    while (length > 0 && isspace((unsigned char)declarator[length - 1])) {
+        declarator[--length] = '\0';
+    }
+    return declarator;
+}
 
-    switch (row_type) {
-    case 1:
-        if (regexec(&kt->typedef_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
+/*
+ * Validates the name in @p declarator. When @p record is true the name is
+ * counted in the statistics and, if invalid, reported as an error.
+ */
+static NameStatus check_name(char *declarator, Statistics *stats, const char *filename,
+                             int line_number, bool record) {
+    char *name = clean_name(declarator);
+    NameStatus status = validate_name(name);
+
+    if (record) {
+        stats->checked_variables++;
+        if (status != NAME_OK) {
+            stats->invalid_variables++;
+            statistics_add_error(stats, filename, line_number, name, name_status_reason(status));
+        }
+    }
+    return status;
+}
+
+static int count_newlines(const char *text, size_t length) {
+    int count = 0;
+    for (size_t i = 0; i < length; i++) {
+        if (text[i] == '\n') {
+            count++;
+        }
+    }
+    return count;
+}
+
+/* True if every capture group from 0 to @p last took part in the match. */
+static bool groups_matched(const regmatch_t *groups, int last) {
+    for (int i = 0; i <= last; i++) {
+        if (groups[i].rm_so == -1) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void compile_declaration_re(DeclarationChecker *checker) {
+    size_t length = strlen(DECLARATION_RE_HEAD) + strlen(checker->user_types) +
+                    strlen(DECLARATION_RE_TAIL);
+    char *pattern = SAFE_MALLOC(length + 1);
+
+    strcpy(pattern, DECLARATION_RE_HEAD);
+    strcat(pattern, checker->user_types);
+    strcat(pattern, DECLARATION_RE_TAIL);
+    compile_regex(&checker->declaration_re, pattern);
+    free(pattern);
+}
+
+/* Adds @p type_name (already validated) to the known types. */
+static void add_user_type(DeclarationChecker *checker, const char *type_name) {
+    /* Skip types that are already known. */
+    size_t name_length = strlen(type_name);
+    for (const char *p = strstr(checker->user_types, type_name); p != NULL;
+         p = strstr(p + 1, type_name)) {
+        if (p > checker->user_types && p[-1] == '|' &&
+            (p[name_length] == '|' || p[name_length] == '\0')) {
             return;
         }
-        add_type(1, re_groups, buffer, kt, statistics_data, line_num, filename, add_error);
-        break;
-    case 2:
-        if (regexec(&kt->struct_re, buffer, max_num_regex_groups, re_groups, 0) != 0) {
-            return;
+    }
+
+    size_t old_length = strlen(checker->user_types);
+    char *types = SAFE_MALLOC(old_length + 1 + name_length + 1);
+    memcpy(types, checker->user_types, old_length);
+    types[old_length] = '|';
+    memcpy(types + old_length + 1, type_name, name_length + 1);
+
+    free(checker->user_types);
+    checker->user_types = types;
+
+    regfree(&checker->declaration_re);
+    compile_declaration_re(checker);
+}
+
+/*
+ * Validates the type name captured by @p group in @p text and, if valid,
+ * registers it as a known type.
+ */
+static void learn_type(DeclarationChecker *checker, const regmatch_t *groups, int group,
+                       const char *text, Statistics *stats, const char *filename,
+                       int line_number, bool record) {
+    if (groups[group].rm_so == -1) {
+        return; /* optional group (e.g. anonymous struct tag) */
+    }
+
+    size_t start = (size_t)groups[group].rm_so;
+    size_t end = (size_t)groups[group].rm_eo;
+    char *declarator = SAFE_STRNDUP(text + start, end - start);
+    int actual_line = line_number + count_newlines(text, end);
+
+    if (check_name(declarator, stats, filename, actual_line, record) == NAME_OK) {
+        add_user_type(checker, clean_name(declarator));
+    }
+    free(declarator);
+}
+
+/* True if @p line begins (after blanks) with the word @p word. */
+static bool starts_with_word(const char *line, const char *word) {
+    line += strspn(line, " \t");
+    size_t length = strlen(word);
+    return strncmp(line, word, length) == 0 &&
+           (line[length] == '\0' || isspace((unsigned char)line[length]));
+}
+
+/* True if the keyword "struct" appears before the first ';' of @p text. */
+static bool has_struct_before_semicolon(const char *text) {
+    const char *keyword = strstr(text, "struct");
+    const char *semicolon = strchr(text, ';');
+    return keyword != NULL && (semicolon == NULL || keyword < semicolon);
+}
+
+void checker_init(DeclarationChecker *checker) {
+    checker->user_types = SAFE_STRDUP("");
+    compile_declaration_re(checker);
+    compile_regex(&checker->typedef_re, TYPEDEF_RE);
+    compile_regex(&checker->struct_re, STRUCT_RE);
+    compile_regex(&checker->typedef_struct_re, TYPEDEF_STRUCT_RE);
+}
+
+void checker_free(DeclarationChecker *checker) {
+    regfree(&checker->declaration_re);
+    regfree(&checker->typedef_re);
+    regfree(&checker->struct_re);
+    regfree(&checker->typedef_struct_re);
+    free(checker->user_types);
+    checker->user_types = NULL;
+}
+
+void checker_learn_types(DeclarationChecker *checker, const char *line, const char *rest_of_file,
+                         Statistics *stats, const char *filename, int line_number) {
+    regmatch_t groups[MAX_GROUPS];
+
+    bool is_typedef = starts_with_word(line, "typedef") &&
+                      regexec(&checker->typedef_re, rest_of_file, MAX_GROUPS, groups, 0) == 0;
+    bool is_struct = has_struct_before_semicolon(rest_of_file);
+
+    if (is_typedef && is_struct) {
+        /* typedef struct [tag] { ... } Name;  (possibly on several lines) */
+        if (regexec(&checker->typedef_struct_re, rest_of_file, MAX_GROUPS, groups, 0) == 0) {
+            learn_type(checker, groups, 4, rest_of_file, stats, filename, line_number, true);
+            learn_type(checker, groups, 3, rest_of_file, stats, filename, line_number, true);
         }
-        add_type(2, re_groups, buffer, kt, statistics_data, line_num, filename, 0);
-        break;
-    case 3:
-        if (regexec(&kt->typedef_struct_re, all_buffer, max_num_regex_groups, re_groups, 0) != 0) {
-            return;
+    } else if (is_typedef) {
+        /* typedef int Name;  The name is counted later by checker_check_line(). */
+        if (regexec(&checker->typedef_re, line, MAX_GROUPS, groups, 0) == 0) {
+            learn_type(checker, groups, 1, line, stats, filename, line_number, false);
         }
-        add_type(4, re_groups, all_buffer, kt, statistics_data, line_num, filename, 0);
-        // contare tra .rm_eo del gruppo 3 e .rm_eo del gruppo 4 quanti \n ci sono
-        add_type(3, re_groups, all_buffer, kt, statistics_data, line_num, filename, 0);
-        break;
-    default:
+    } else if (is_struct) {
+        /* struct Tag { */
+        if (regexec(&checker->struct_re, line, MAX_GROUPS, groups, 0) == 0) {
+            learn_type(checker, groups, 2, line, stats, filename, line_number, true);
+        }
+    }
+}
+
+/* Checks a single statement (the text between two ';'). */
+static void check_statement(DeclarationChecker *checker, const char *statement,
+                            Statistics *stats, const char *filename, int line_number) {
+    size_t length = strlen(statement);
+    char *text = SAFE_MALLOC(length + 2);
+    memcpy(text, statement, length);
+    text[length] = ';';
+    text[length + 1] = '\0';
+
+    regmatch_t groups[MAX_GROUPS];
+    if (regexec(&checker->declaration_re, text, MAX_GROUPS, groups, 0) == 0 &&
+        groups_matched(groups, DECLARATION_NAME_GROUP)) {
+        const regmatch_t *names_match = &groups[DECLARATION_NAME_GROUP];
+        char *names = SAFE_STRNDUP(text + names_match->rm_so,
+                                   (size_t)(names_match->rm_eo - names_match->rm_so));
+
+        /* "int a, *b = 2, c" declares several variables. */
+        char *save = NULL;
+        for (char *declarator = strtok_r(names, ",", &save); declarator != NULL;
+             declarator = strtok_r(NULL, ",", &save)) {
+            check_name(declarator, stats, filename, line_number, true);
+        }
+        free(names);
+    }
+    free(text);
+}
+
+void checker_check_line(DeclarationChecker *checker, const char *line, Statistics *stats,
+                        const char *filename, int line_number) {
+    if (strchr(line, ';') == NULL) {
         return;
-        break;
-    }    
-        
+    }
+
+    char *copy = SAFE_STRDUP(line);
+    char *save = NULL;
+    for (char *statement = strtok_r(copy, ";", &save); statement != NULL;
+         statement = strtok_r(NULL, ";", &save)) {
+        check_statement(checker, statement, stats, filename, line_number);
+    }
+    free(copy);
 }

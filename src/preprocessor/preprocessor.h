@@ -1,28 +1,30 @@
-#include <regex.h>
-#include <libgen.h>		// dirname(fileName) -> la directory del file 
-
-#ifndef INCLUDE_FUNC_H
-#define INCLUDE_FUNC_H
-
-#include "../declarations/declaration_checker.h"
-#include "../statistics/statistics.h"
-#include "../comments/comment_remover.h"
-#include "../utils/utils.h"
-
-#define INCLUDE_RE "^#include[ ]+[\"<]([^\">]+)[\">]"
-//"^#include\s"([^"]+)""
-#ifndef PATH_MAX
-#define PATH_MAX 4096
-#endif
-
-
-/** @brief Effettua il pasrsing del file `filename` controllando le variabili 
- *  @param filename è il nome del file da controllare
- *  @param fdout è il file descriptor del file di output
- *  @param statistics_data è la struttura dati che conterrà le statistiche sui file esaminati
- *
- *  @return 1 se ci sono errori, 0 altrimenti.
+/**
+ * @file preprocessor.h
+ * @brief Core processing loop: include resolution, comment removal and
+ *        variable name checking.
  */
-int include_func(char *filename, FILE *fdout, Statistics *statistics_data);
+#ifndef PREPROCESSOR_H
+#define PREPROCESSOR_H
 
-#endif
+#include <stdio.h>
+
+#include "statistics/statistics.h"
+
+/** Maximum nesting level of #include directives. */
+#define MAX_INCLUDE_DEPTH 64
+
+/**
+ * @brief Processes @p input_path and writes the result to @p output.
+ *
+ * The file is read line by line:
+ *   - comments are removed;
+ *   - every #include "file" directive is replaced by the processed content
+ *     of the included file, resolved relative to the including file
+ *     (nested includes are supported, circular ones are reported);
+ *   - declared variables are checked for invalid names.
+ *
+ * @return 0 on success, -1 on error (an error message is printed).
+ */
+int preprocess(const char *input_path, FILE *output, Statistics *stats);
+
+#endif /* PREPROCESSOR_H */

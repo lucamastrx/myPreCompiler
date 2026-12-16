@@ -1,74 +1,64 @@
+/**
+ * @file statistics.h
+ * @brief Processing statistics collected while preprocessing a file.
+ */
 #ifndef STATISTICS_H
 #define STATISTICS_H
 
+#include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "../utils/utils.h"
 
+/** @brief An invalid variable name found in a source file. */
+typedef struct IdentifierError {
+    char *filename;               /**< File containing the declaration. */
+    int line;                     /**< 1-based line number. */
+    char *identifier;             /**< The offending name. */
+    const char *reason;           /**< Human-readable reason (static string). */
+    struct IdentifierError *next;
+} IdentifierError;
 
-/**  @brief è la struttura contenente i riferimenti a una variabile errata
-*/
-typedef struct _errors {
-    char *name;         // nome file
-    int line;          // numero riga
-    char *var;
-    struct _errors *e;  // puntatore al prossimo errore
-} Errors;
+/** @brief A file pulled in by an #include directive. */
+typedef struct IncludedFile {
+    char *path;
+    int lines; /**< Line count before processing. */
+    long size; /**< Size in bytes before processing. */
+    struct IncludedFile *next;
+} IncludedFile;
 
-/**  @brief è la struttura contenente i riferimenti a un file incluso e le sue informazioni
-*/
-typedef struct _fileinfo {
-    char *name;
-    int num_line;
-    size_t size;
-    struct _fileinfo *fi;
-} Fileinfo;
-
-/**  @brief è la struttura contenente la statistica di tutte le variabili esaminate 
- *  e i riferimenti agli eventuali errori
- */
+/** @brief All statistics reported with --verbose. */
 typedef struct {
-    int totals;
-    int total_errors;
-    int num_included_files;
-    int num_line_file_input;
-    int num_deleted_lines;
-    int num_line_file_output;
-    size_t size_input;
-    size_t size_output;
-    Errors *errors_list;
-    Fileinfo *files_info;
+    int checked_variables;      /**< Declared variables that were checked. */
+    int invalid_variables;      /**< Variables with an invalid name. */
+    int removed_comment_lines;  /**< Lines that contained a comment. */
+    int included_file_count;    /**< Number of #include directives resolved. */
+
+    const char *input_path;     /**< Input file (before processing). */
+    int input_lines;
+    long input_size;
+
+    int output_lines;           /**< Output (after processing). */
+    long output_size;
+
+    IdentifierError *errors;    /**< Invalid identifiers, in discovery order. */
+    IdentifierError *errors_tail;
+    IncludedFile *included_files;
+    IncludedFile *included_tail;
 } Statistics;
 
-/** @brief Aggiunge un errore per il file `filename` e riga `line` alla struttura `statistics_data`
- *  @param statistics_data è la struttura che contiene la statistica sui file esaminati, 
- *          con il totale delle variabili esaminate e il totale di quelle sbagliate
- *  @param line è il numero di riga dove si è presentato l'errore
- *  @param filename è il nome del file contente l'errore
- */
-void errors_add(Statistics *statistics_data, int line, const char *filename, char *var);
+/** @brief Initializes @p stats with zero counters and empty lists. */
+void statistics_init(Statistics *stats);
 
-/** @brief Aggiunge un elemento a `files_info` per il file incluso `filneme`, 
- *  il suo numero di righe `num_line` e la dimesione `size`
- *  @param statistics_data è la struttura che contiene la statistica sui file esaminati, 
- *           con il totale delle variabili esaminate e il totale di quelle sbagliate
- *  @param filename è il nome del file incluso
- *  @param num_line è il numero di righe del file incluso
- *  @param size è la dimensione del file incluso
- */
- void files_info_add(Statistics *statistics_data, const char *filename, size_t size);
+/** @brief Records an invalid identifier found at @p filename:@p line. */
+void statistics_add_error(Statistics *stats, const char *filename, int line,
+                          const char *identifier, const char *reason);
 
-/** @brief stampa su stderr la statistica (`statistics_data`) delle varibili contenute nei file esaminati
- *  @param statistics_data 
- */
- void statistics_print(Statistics *statistics_data);
+/** @brief Records an included file together with its original size. */
+void statistics_add_included_file(Statistics *stats, const char *path, int lines, long size);
 
+/** @brief Prints a human-readable report to @p stream. */
+void statistics_print(const Statistics *stats, FILE *stream);
 
-/** @brief Libera la memoria allocata nella struttura ProgramOptions
- *  e azzera i puntatori per evitare dangling pointer.
- *  @param statistics_data punstatore alla struttura da pulire
- */
- void cleanup_stat(Statistics *statistics_data);
+/** @brief Releases every list owned by @p stats. */
+void statistics_free(Statistics *stats);
 
-#endif
+#endif /* STATISTICS_H */

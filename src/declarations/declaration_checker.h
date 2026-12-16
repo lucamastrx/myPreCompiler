@@ -1,91 +1,53 @@
-#ifndef CHECK_VAR_H
-#define CHECK_VAR_H
+/**
+ * @file declaration_checker.h
+ * @brief Detection of variable declarations and validation of their names.
+ *
+ * Declarations are recognized with POSIX regular expressions: this is a
+ * heuristic, line-based analysis, not a full C parser. Types introduced
+ * with typedef/struct are learned while scanning, so that later
+ * declarations using them are recognized too.
+ */
+#ifndef DECLARATION_CHECKER_H
+#define DECLARATION_CHECKER_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <regex.h>
-#include <errno.h>
-#include <ctype.h>
-#include <sys/stat.h>
-#include "../statistics/statistics.h"
-#include "../utils/utils.h"
 
-#define FIRST_RE "\\s*(((typedef|register|volatile|void|_Bool|complex|_Complex|auto|const|static|struct|unsigned|long|short|int|float|char|double|\\w+_t"
-#define SECOND_RE ")*)*[ *])*([^;[()]*[^ ();[])"
-#define TYPEDEF_RE "^[ \\t]*typedef\\s+\\w+\\s+\\**(.+);"
-#define TYPEDEF_STRUCT_RE "^[ \\t]*(typedef)*\\s*(struct)\\s*\\**\\s*([^{}]*[^\\ ])\\s*\\{[^}]*\\}\\s*([^{};]*[^\\ ])\\s*;"
-#define STRUCT_RE "^[ \\t]*(struct)\\s*\\**\\s+(.*[^\\ ])\\s*\\{"
-#define HAS_STRUCT_RE "[^;]*(struct)"
-#define HAS_COMMA_RE ","
-#define HAS_EQUAL_RE "="
+#include "statistics/statistics.h"
 
-// tutte le possibili keywords da 
-// https://learn.microsoft.com/it-it/cpp/c-language/c-keywords?view=msvc-170
-#define C_KEYWORDS "^(auto|break|case|char|const|continue"\
-                    "|default|do|double|else|enum"\
-                    "|extern|float|for|goto|if|inline|int"\
-                    "|long|register|restrict|return"\
-                    "|short|signed|sizeof|static|struct"\
-                    "|switch|typedef|typeof|typeof_unqual"\
-                    "|union|unsigned|void|volatile|while"\
-                    "|_Alignas|_Alignof|_Atomic|_Bool"\
-                    "|_Complex|_Generic|_Imaginary|_Noreturn"\
-                    "|_Static_assert|_Thread_local)$"
+/** @brief Compiled regular expressions plus the user-defined types seen so far. */
+typedef struct {
+    char *user_types;          /**< "|Type1|Type2..." alternatives learned from typedef/struct. */
+    regex_t declaration_re;    /**< A declaration: type keywords followed by names. */
+    regex_t typedef_re;        /**< typedef <type> <name>; */
+    regex_t struct_re;         /**< struct <tag> { */
+    regex_t typedef_struct_re; /**< [typedef] struct <tag> { ... } <name>; */
+} DeclarationChecker;
 
-#define V_OK 0
-#define V_ERROR_SPACE -1
-#define V_ERROR_NOTALNUM -2
-#define V_ERROR_KEYWORD_USED -3
-#define V_ERROR_START_WITH_DIGIT -4
-#define V_NO_ADD -5
+/** @brief Compiles the regular expressions used by the checker. */
+void checker_init(DeclarationChecker *checker);
 
-#define V_IS_TYPEDEF 1
-#define V_IS_STRUCT 2
-
-/** 
- *  @brief struttura contenente tutte le regular expression utilizzate 
- *   per riconoscere le dichiarazioni di variabili
- */
-typedef struct _known_types {
-    char *first;                // prima parte della re per riconoscere i tipi
-    char *types;                // tipi dinamicamente raccolti dai file
-    char *last;                 // seconda parte della re per riconoscere i tipi
-    regex_t ctypes;             // re compilata a partire da first, types, last
-    regex_t semicolon;          // re per riconoscere il ;
-    regex_t typedef_re;         // re per riconoscere typedef
-    regex_t typedef_struct_re;  // re per riconoscere typedef più struct
-    regex_t struct_re;          // re per riconoscere struct
-    regex_t has_struct_re;      // re per riconoscere struct composte anche in typedef
-    regex_t has_comma_re;          // re per riconoscere presenza ,
-    regex_t has_equal_re;          // re per riconoscere presenza =
-} known_types;
-
-/**  
- *  @brief Prende in input una riga di codice e cerca al suo interno una variabile
- *  @param kt contiene la struttura `known_types`
- *  @param line è la riga che stiamo esaminando
- *  @param line_lenght è la lunghezza della riga
- *  @param statistics_data è la struttura che conterrà le statistiche su quanto esaminato
- *  @param filename è il nome del file in esame
- *  @param line_num è il numero di riga in esame
- */
-void find_var(known_types *kt, char *line, int line_lenght, Statistics *statistics_data, char *filename, int line_num, int add_error);
-
+/** @brief Releases every resource owned by @p checker. */
+void checker_free(DeclarationChecker *checker);
 
 /**
- *  @brief Compila tutte le regular expression utilizzate in `find_var`
- *  @param kt è la struttura `known_types`
+ * @brief Learns the types defined by a typedef/struct starting on this line.
+ *
+ * Names of struct tags and typedef'd structs are validated and counted.
+ *
+ * @param line          the current line (NUL-terminated, comments removed)
+ * @param rest_of_file  the text from the start of this line to the end of
+ *                      the file, used for definitions spanning several lines
  */
-void compile_types(known_types *kt);
+void checker_learn_types(DeclarationChecker *checker, const char *line, const char *rest_of_file,
+                         Statistics *stats, const char *filename, int line_number);
 
-
-/** 
- *  @brief Aggiunge a `kt` gli eventuali typedef torvati e ricompila `kt`
- *  @param kt è la struttura `known_types` 
- *  @param buffer è la parte di testo da esaminare
+/**
+ * @brief Finds the variables declared on @p line and validates their names.
+ *
+ * Every declared variable is counted; invalid names are recorded in
+ * @p stats together with @p filename and @p line_number.
  */
-void eventually_add_type(known_types *kt, char *buffer, char *all_buffer, Statistics *statistics_data, int line_num, char *filename, int add_error);
+void checker_check_line(DeclarationChecker *checker, const char *line, Statistics *stats,
+                        const char *filename, int line_number);
 
-
-#endif
+#endif /* DECLARATION_CHECKER_H */
