@@ -1,0 +1,8 @@
+warning: main.c:3: unterminated comment
+=== myPreCompiler statistics ===
+Variables checked        : 1
+Invalid variable names   : 0
+Comment lines removed    : 2
+Included files           : 0
+Input  (before)          : main.c: 4 lines, 57 bytes
+Output (after)           : 4 lines, 15 bytes

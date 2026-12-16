@@ -16,6 +16,7 @@
  * when the output is not a terminal or when NO_COLOR is set. */
 #define ANSI_RED   "\x1b[31m"
 #define ANSI_GREEN "\x1b[32m"
+#define ANSI_MAGENTA "\x1b[35m"
 #define ANSI_BOLD  "\x1b[1m"
 #define ANSI_RESET "\x1b[0m"
 
@@ -43,6 +44,9 @@ const char *color(FILE *stream, const char *ansi_code);
 
 /** @brief Prints "error: <message>" to stderr (printf-style). */
 void print_error(const char *format, ...) __attribute__((format(printf, 1, 2)));
+
+/** @brief Prints "warning: <message>" to stderr (printf-style). */
+void print_warning(const char *format, ...) __attribute__((format(printf, 1, 2)));
 
 /**
  * @brief Counts the lines of a file. A final line without a trailing

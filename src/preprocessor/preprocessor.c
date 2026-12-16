@@ -127,7 +127,12 @@ static int process_line(Preprocessor *pp, const char *path, int line_number, cha
         length--; /* tolerate Windows line endings */
     }
 
-    if (remove_comments(line_start, length, comments)) {
+    bool was_in_comment = comments->in_block_comment;
+    bool had_comment = remove_comments(line_start, length, comments);
+    if (!was_in_comment && comments->in_block_comment) {
+        comments->opened_at_line = line_number;
+    }
+    if (had_comment) {
         stats->removed_comment_lines++;
         /* Drop the blanks left where the comment was. */
         while (length > 0 && (line_start[length - 1] == ' ' || line_start[length - 1] == '\t')) {
@@ -197,7 +202,7 @@ static int process_file(Preprocessor *pp, const char *path, const char *from_fil
     }
     pp->open_files[pp->depth++] = canonical;
 
-    CommentState comments = {.in_block_comment = false};
+    CommentState comments = {.in_block_comment = false, .opened_at_line = 0};
     int status = 0;
     int line_number = 1;
     size_t offset = 0;
@@ -210,6 +215,10 @@ static int process_file(Preprocessor *pp, const char *path, const char *from_fil
         status = process_line(pp, path, line_number, line, length, &comments);
         offset += length + 1;
         line_number++;
+    }
+
+    if (status == 0 && comments.in_block_comment) {
+        print_warning("%s:%d: unterminated comment", path, comments.opened_at_line);
     }
 
     pp->depth--;

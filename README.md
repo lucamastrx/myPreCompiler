@@ -211,6 +211,7 @@ suite runs clean under Valgrind and AddressSanitizer.
 | `custom`           | the group's test: nested and empty includes, typedef/struct, fake comments inside strings |
 | `declarations`     | initializers, multiple declarators, anonymous structs, quotes in literals |
 | `system_headers`   | `<stdio.h>` kept, local `<header.h>` expanded                    |
+| `unterminated_comment` | warning for a `/*` comment that is never closed              |
 | `circular_include`, `missing_include`, `empty_input` | error handling             |
 
 After an intentional change in the output, `tests/run_tests.sh --update

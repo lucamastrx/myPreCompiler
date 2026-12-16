@@ -11,6 +11,7 @@
 /** @brief State that must survive between consecutive lines of a file. */
 typedef struct {
     bool in_block_comment; /**< Inside a block comment opened on a previous line. */
+    int opened_at_line;    /**< Line where that comment started (kept by the caller). */
 } CommentState;
 
 /**

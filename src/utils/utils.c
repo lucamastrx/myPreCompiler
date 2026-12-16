@@ -33,15 +33,28 @@ const char *color(FILE *stream, const char *ansi_code) {
     return enabled[index] ? ansi_code : "";
 }
 
+/* Prints "<label>: <message>" to stderr, the label in bold and @p label_color. */
+__attribute__((format(printf, 3, 0)))
+static void print_diagnostic(const char *label, const char *label_color, const char *format,
+                             va_list args) {
+    fprintf(stderr, "%s%s%s:%s ", color(stderr, ANSI_BOLD), color(stderr, label_color), label,
+            color(stderr, ANSI_RESET));
+    vfprintf(stderr, format, args);
+    fputc('\n', stderr);
+}
+
 void print_error(const char *format, ...) {
     va_list args;
-
-    fprintf(stderr, "%s%serror:%s ", color(stderr, ANSI_BOLD), color(stderr, ANSI_RED),
-            color(stderr, ANSI_RESET));
     va_start(args, format);
-    vfprintf(stderr, format, args);
+    print_diagnostic("error", ANSI_RED, format, args);
     va_end(args);
-    fputc('\n', stderr);
+}
+
+void print_warning(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    print_diagnostic("warning", ANSI_MAGENTA, format, args);
+    va_end(args);
 }
 
 int count_lines(const char *path) {
