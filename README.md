@@ -241,7 +241,7 @@ and is not a complete C preprocessor:
 ## Authors
 
 - Luca Mastrantonio ([@lucamastrx](https://github.com/lucamastrx))
-- Chiara Viberti
-- Alain Niccolò Manieri
+- Chiara Viberti ([@ChiaraVib](https://github.com/ChiaraVib))  
+- Alain Niccolò Manieri ([@manieri-1764571](https://github.com/manieri-1764571))
 
 Developed as a group project for the Operating Systems course at Sapienza University of Rome (2025).
