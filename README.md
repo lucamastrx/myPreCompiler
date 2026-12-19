@@ -244,5 +244,4 @@ and is not a complete C preprocessor:
 - Chiara Viberti
 - Alain Niccolò Manieri
 
-Developed as a group project for a university course at Sapienza University
-of Rome (2025).
+Developed as a group project for the Operating Systems course at Sapienza University of Rome (2025).
